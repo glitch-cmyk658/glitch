@@ -1,9 +1,11 @@
+// glitch-focus-accent {{ colors.primary.default.hex }} {{ colors.background.default.hex }}
 layout {
     focus-ring {
-        width 2
+        on
+        width 3
         active-color "{{ colors.primary.default.hex }}"
         inactive-color "transparent"
-        urgent-color "{{ colors.error.default.hex }}"
+        urgent-color "#ff4d4f"
     }
     shadow {
         on
@@ -23,4 +25,3 @@ layout {
         color "{{ colors.primary.default.hex }}80"
     }
 }
-

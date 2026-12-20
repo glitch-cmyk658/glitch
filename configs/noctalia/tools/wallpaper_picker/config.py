@@ -116,3 +116,21 @@ def get_wallpaper_search_roots() -> list:
                 resolved_roots.append(real_path)
 
     return resolved_roots
+
+
+def get_wallpaper_destination_dir() -> str:
+    """Return the directory new wallpapers added from the picker go into.
+
+    This is Noctalia's configured wallpaper directory when available, else
+    the XDG Pictures/Wallpapers folder. The directory may not exist yet.
+    """
+    if os.path.isfile(NOCTALIA_CONFIG_PATH) and HAS_TOMLLIB:
+        try:
+            with open(NOCTALIA_CONFIG_PATH, "rb") as f:
+                data = tomllib.load(f)
+                wp_dir = data.get("wallpaper", {}).get("directory")
+                if wp_dir:
+                    return os.path.expanduser(wp_dir)
+        except Exception as e:
+            print(f"Notice: Failed to load Noctalia config: {e}", file=sys.stderr)
+    return os.path.join(get_xdg_pictures_dir(), "Wallpapers")

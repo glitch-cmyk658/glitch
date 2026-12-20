@@ -26,3 +26,8 @@ if [[ -n "$WP" && -f "$WP" && "$WP" =~ \.(mp4|webm|mkv|mov|gif)$ ]]; then
         noctalia msg wallpaper-set "$THUMB_PATH" 2>/dev/null || true
     fi
 fi
+
+# 顺带给登录界面做一张同款背景（模糊+压青绿），失败不影响壁纸本身
+if [[ -x "$HOME/bin/greeter-bg" ]]; then
+    ( timeout 30 "$HOME/bin/greeter-bg" --hook >/dev/null 2>&1 || true ) &
+fi

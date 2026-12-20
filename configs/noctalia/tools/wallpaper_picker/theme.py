@@ -410,6 +410,26 @@ window.background {{ background-color: transparent; }}
 .icon-btn:hover > .icon-btn-face {{ background-color: {_sl(sch, on_surface, STATE_HOVER)}; }}
 .icon-btn:active > .icon-btn-face {{ background-color: {_sl(sch, on_surface, STATE_PRESSED)}; }}
 
+/* M3 filled tonal button for adding wallpapers from files */
+.add-btn {{
+    min-height: 48px; padding: 0;
+    background-color: transparent;
+    border: none;
+}}
+.add-btn > .add-btn-face {{
+    min-height: 40px;
+    padding: 0 20px 0 16px;
+    border-radius: {full}px;
+    background-color: {_rgb(sc)};
+    color: {_rgb(osc)};
+    font-size: {ll[0]}px;
+    font-weight: {ll[1]};
+    transition: background-color {DUR_STATE_MS}ms {EASE_EXPRESSIVE_FAST_EFFECTS};
+}}
+.add-btn:hover > .add-btn-face {{ background-color: {_sl(sc, osc, STATE_HOVER)}; }}
+.add-btn:active > .add-btn-face {{ background-color: {_sl(sc, osc, STATE_PRESSED)}; }}
+.add-btn > .add-btn-face image {{ color: {_rgb(osc)}; }}
+
 /* M3 contained search bar (56dp, full pill, resting Level 3). Sits on a
    surface-container-high dialog, so it drops to container-low to keep the
    >1 step separation the anti-blending rule demands. */
@@ -553,11 +573,23 @@ flowboxchild {{
 }}
 .empty image {{ color: {_rgb(t['on_surface_variant'])}; }}
 
+/* Snackbar-style feedback after adding wallpapers */
+.toast {{
+    background-color: {_rgb(t['surface_container_lowest'])};
+    color: {_rgb(on_surface)};
+    border: 1px solid {_rgb(t['outline_variant'])};
+    border-radius: 12px;
+    padding: 12px 20px;
+    box-shadow: {ELEVATION[2]};
+    font-size: {bm[0]}px;
+    font-weight: {bm[1]};
+}}
+
 /* Focus indicators (2px primary ring, outside — thickness is a design
    decision, M3 publishes no focus-indicator width). Cards take the M3
    focus state layer instead of a ring: keyboard navigation rides the
    selection border, and a second outline would only fight it. */
-.chip:focus, .icon-btn:focus, .search:focus {{
+.chip:focus, .icon-btn:focus, .add-btn:focus, .search:focus {{
     outline-width: 2px;
     outline-style: solid;
     outline-color: {_rgb(t['primary'])};

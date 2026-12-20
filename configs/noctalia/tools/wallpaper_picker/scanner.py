@@ -151,6 +151,13 @@ class WallpaperScanner:
         item.is_loading = True
         self.executor.submit(self._generate_thumbnail_worker, item)
 
+    def ensure_thumbnail(self, item: WallpaperItem):
+        """Load or generate one item's thumbnail immediately (e.g. after import)."""
+        if os.path.isfile(item.thumb_path):
+            self._thumb_ready(item)
+        elif not item.is_loading:
+            self._submit_thumb_job(item)
+
     def _thumb_ready(self, item: WallpaperItem):
         """Notify the UI (on main thread) that a thumbnail file is available."""
         if self.on_thumb_ready_cb:

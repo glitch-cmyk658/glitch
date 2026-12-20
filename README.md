@@ -4,12 +4,14 @@
   <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
 </div>
 
+> **Personal config repo**: **glitch** is the personal CachyOS / Niri / Noctalia desktop setup of [glitch-cmyk658](https://github.com/glitch-cmyk658), based on [ech678/Nyxuri](https://github.com/ech678/Nyxuri) **v3.1.0**. See [PERSONAL.md](PERSONAL.md) for customizations, local plugin/script extras and restore notes.
+
 <div align="center">
 
-<h1>Nyxuri</h1>
+<h1>glitch</h1>
 
-<p><strong>/nɪkˈsuːri/ · A Material You desktop experience for Arch / CachyOS</strong><br />
-<sub>Built on Niri and Noctalia V5 — and stays out of your way.</sub></p>
+<p><strong>Personal Material You desktop setup for CachyOS / Arch</strong><br />
+<sub>Built on Niri and Noctalia V5 — derived from Nyxuri v3.1.0</sub></p>
 
 <p>
   <a href="https://github.com/ech678/Nyxuri/stargazers"><img height="22" src="https://m3-markdown-badges.vercel.app/stars/3/3/ech678/Nyxuri" alt="Stars" /></a>
@@ -50,14 +52,14 @@
 
 ```bash
 # shallow clone: latest snapshot only; drop --depth 1 for full history
-git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
+git clone --depth 1 https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 
 ### Standalone (online)
 
 ```bash
-curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/glitch-cmyk658/glitch/main/install.sh | bash
 ```
 
 > [!TIP]
@@ -68,10 +70,10 @@ curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/
 
 ```bash
 # Standalone via gh-proxy.org
-curl -fsSL --connect-timeout 10 https://gh-proxy.org/https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+curl -fsSL --connect-timeout 10 https://gh-proxy.org/https://raw.githubusercontent.com/glitch-cmyk658/glitch/main/install.sh | bash
 
 # git clone via gh-proxy.org
-git clone --depth 1 https://gh-proxy.org/https://github.com/ech678/Nyxuri.git ~/Nyxuri
+git clone --depth 1 https://gh-proxy.org/https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 </details>

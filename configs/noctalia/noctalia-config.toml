@@ -57,7 +57,7 @@ enable_ddcutil = false
 
 [desktop_widgets]
 schema_version = 2
-widget_order = ["desktop-widget-0000000000000003"]
+widget_order = ["desktop-widget-0000000000000004"]
 
 [desktop_widgets.grid]
 cell_size = 16
@@ -76,14 +76,49 @@ type = "fancy_audio_visualizer"
 background = false
 visualization_mode = "wave_rings"
 
+[desktop_widgets.widget.desktop-widget-0000000000000004]
+box_height = 200.0
+box_width = 1506.0
+cx = 753.0
+cy = 841.0
+rotation = 0.0
+type = "audio_visualizer"
+
+[desktop_widgets.widget.desktop-widget-0000000000000004.settings]
+bands = 64
+background = false
+centered = false
+color_1 = "primary"
+color_2 = "secondary"
+mirrored = true
+show_wave = false
+show_when_idle = true
+
 [dock]
-auto_hide = false
+# 自动隐藏：niri 上必须配 margin_edge = 0（贴边）才有效！
+# 漂浮（margin_edge > 0）时，隐藏态的唤醒热区是屏幕最底行那 2px，而 niri 把指针夹在
+# y = 941（正好在热区外），所以不管怎么把鼠标怼到屏幕底边都唤不出 dock —— 实测确认。
+# 贴边时 noctalia 会给 1px 溢出补偿（分数缩放下 1.7），热区才真的够得着。
+auto_hide = true
+auto_hide_reveal_delay_ms = 0
 enabled = true
-margin_edge = 10
+margin_edge = 0
 radius = 20
 reserve_space = false
 show_dots = true
-smart_auto_hide = true
+smart_auto_hide = false
+# 固定在 Dock 上的应用（桌面项 ID / StartupWMClass / 应用名均可）
+# 顺序即 Dock 里的显示顺序；没有固定项时 Dock 只剩运行中的窗口，宽度只有 ~92px，
+# 自动隐藏的唤醒热区也跟着只有这么宽，很难戳中。
+pinned = [
+    "kitty",
+    "wechat",
+    "helium",
+    "org.kde.plasma-systemmonitor",
+    "Clash Verge",
+    "qq",
+    "zettlr",
+]
 
 [idle]
 behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
@@ -91,12 +126,12 @@ behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
     [idle.behavior.lock]
     action = "lock"
     enabled = true
-    timeout = 300.0
+    timeout = 1800.0
 
     [idle.behavior.lock-and-suspend]
     action = "lock_and_suspend"
-    enabled = true
-    timeout = 900.0
+    enabled = false
+    timeout = 3600.0
 
     [idle.behavior.screen-off]
     action = "screen_off"
@@ -241,10 +276,11 @@ input_path = "/home/user/.config/noctalia/templates/gtk-4.0.css"
 output_path = "/home/user/.config/gtk-4.0/gtk.css"
 
 # Niri glow-material-you: Noctalia is the only writer of the rendered layout.
-[theme.templates.user.nyxuri_niri_glow_material_you]
+[theme.templates.user.glitch_glow]
 index = 5
 input_path = "/home/user/.config/noctalia/templates/niri-glow-material-you.kdl"
 output_path = "/home/user/.config/niri/colors.kdl"
+post_hook = "/home/user/.local/bin/glitch-focus-accent"
 
 # Material You 动态色板（由 Noctalia 渲染到 ~/.cache/nyxuri/palette.toml，供周边组件直接读取）
 [theme.templates.user.palette]
@@ -252,8 +288,34 @@ index = 6
 input_path = "/home/user/.config/noctalia/templates/palette.toml"
 output_path = "/home/user/.cache/nyxuri/palette.toml"
 
+# tmux 配色（跟随 Material You 壁纸色；渲染完让运行中的 tmux 重载，没在跑就静默跳过）
+# tmux 不在 /usr/bin，是 ~/bin/tmux → ~/.local/opt/tmux/usr/bin/tmux，所以写绝对路径
+[theme.templates.user.glitch_tmux]
+index = 7
+input_path = "/home/user/.config/noctalia/templates/tmux.conf"
+output_path = "/home/user/.config/tmux/themes/noctalia.conf"
+post_hook = "/home/user/bin/tmux source-file /home/user/.config/tmux/tmux.conf >/dev/null 2>&1 || true"
+
+# nvim 配色（跟随 Material You 壁纸色；渲染到缓存，nvim 里有文件监视会自己热重载）
+[theme.templates.user.glitch_nvim]
+index = 8
+input_path = "/home/user/.config/noctalia/templates/nvim-palette.lua"
+output_path = "/home/user/.cache/nyxuri/glitch-palette.lua"
+
+# yazi 配色（同样跟随壁纸色；yazi 只在启动时读主题，所以重开 yazi 才生效）
+[theme.templates.user.glitch_yazi]
+index = 9
+input_path = "/home/user/.config/noctalia/templates/yazi-theme.toml"
+output_path = "/home/user/.config/yazi/theme.toml"
+
+# kitty 光标拖尾颜色跟壁纸主色统一（与 nvim Cursor/flyjump 同色；拖尾本身用 kitty 原生 cursor_trail）
+[theme.templates.user.glitch_kitty]
+index = 10
+input_path = "/home/user/.config/noctalia/templates/kitty-glitch.conf"
+output_path = "/home/user/.config/kitty/themes/glitch.conf"
+
 [wallpaper]
-directory = "/home/user/图片/Wallpapers"
+directory = "/home/user/Pictures/Wallpapers"
 fill_mode = "crop"
 
 
@@ -286,6 +348,6 @@ visualization = "none"
 type = "noctalia/mpvpaper:mpvpaper"
 
 [plugin_settings."noctalia/mpvpaper"]
-mpv_options = "--config=no --load-scripts=no --script=~/.config/noctalia/mpv-hook.lua"
+mpv_options = "--config=no --load-scripts=no --script=~/.config/noctalia/mpv-hook.lua --hwdec=auto-safe"
 picker_placement = "floating"
-video_directory = "/home/user/图片/Wallpapers/video"
+video_directory = "/home/user/Pictures/Wallpapers/video"

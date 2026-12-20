@@ -18,10 +18,17 @@ function proxy_on
 
     set -gx http_proxy "http://$addr"
     set -gx https_proxy "http://$addr"
-    set -gx all_proxy "socks5://$addr"
+    # 2026-12-06 更正：mihomo 只开 mixed-port 7890，它同时支持 HTTP 和 SOCKS5；
+    # 7891 从来没监听（socks-port 未开），写它会让 Chromium/Electron 报
+    # ERR_PROXY_CONNECTION_FAILED。这里统一用 HTTP 地址即可。
+    set -gx all_proxy "http://$addr"
     set -gx HTTP_PROXY "http://$addr"
     set -gx HTTPS_PROXY "http://$addr"
-    set -gx ALL_PROXY "socks5://$addr"
+    set -gx ALL_PROXY "http://$addr"
+    # 2026-12-03：DeepSeek 的接口国内直连即可，走代理反而会失败
+    # （dsh-tui 报 "DeepSeek Messages transport failed"）。按 Windows 那边同样的做法排除掉。
+    set -gx NO_PROXY "localhost,127.0.0.1,::1,deepseek.com"
+    set -gx no_proxy $NO_PROXY
     echo "[+] 终端代理已开启 (Proxy: $addr)"
 end
 
@@ -33,6 +40,8 @@ function proxy_off
     set -e HTTP_PROXY
     set -e HTTPS_PROXY
     set -e ALL_PROXY
+    set -e NO_PROXY
+    set -e no_proxy
     echo "[-] 终端代理已关闭"
 end
 
@@ -301,11 +310,25 @@ if status is-interactive
         end
     end
     
+    # 现代 CLI 工具（eza 来自系统包，tte 在 ~/.local/opt）
+    # 让直接敲 `eza` 也自动带图标（终端里才显示，管道/重定向时不显示）
+    set -gx EZA_ICONS_AUTO 1
     if command -v eza &>/dev/null
         if test "$TERM" != "linux"
             alias ls 'eza --icons=auto'
+            alias ll 'eza -l --group-directories-first --icons=auto'
+            alias la 'eza -la --group-directories-first --icons=auto'
+            alias lt 'eza --tree --level=2 --group-directories-first --icons=auto'
         else
             alias ls 'eza'
+            alias ll 'eza -l --group-directories-first'
+            alias la 'eza -la --group-directories-first'
+            alias lt 'eza --tree --level=2 --group-directories-first'
         end
+    end
+
+    # zoxide：z <关键字> 按 frecency 跳目录，zi 用 fzf 交互挑
+    if command -v zoxide &>/dev/null
+        zoxide init fish | source
     end
 end

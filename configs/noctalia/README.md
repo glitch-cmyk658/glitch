@@ -56,9 +56,9 @@ configs/noctalia/
 
 - **hook 注册**：`theme_mode_changed` → `theme-sync.sh`
 - **hook 注册**：`wallpaper_changed` → `wallpaper-hook.sh`
-- **user template 注册**：`nyxuri_gtk3` / `nyxuri_gtk4` / `nyxuri_niri_glow_material_you`
+- **user template 注册**：`nyxuri_gtk3` / `nyxuri_gtk4` / `glitch_glow`
 - `/home/user` 占位符由 `nyxuri.deploy` 在部署时替换为实际 `$HOME`
-- **`nyxuri_niri_glow_material_you`**：渲染到 Niri 独立的 `colors.kdl`，不会覆盖核心 `layout.kdl`。
+- **`glitch_glow`**：渲染到 Niri 独立的 `colors.kdl`，不会覆盖核心 `layout.kdl`。
 
 ### templates/gtk-3.0.css — GTK3 M3 模板
 

@@ -35,6 +35,8 @@ spawn-at-startup "~/.config/niri/scripts/session-shell.sh"
 // niri does not consume /etc/xdg/autostart entries on its own.
 spawn-at-startup "sh" "-c" "command -v fcitx5 >/dev/null 2>&1 && exec fcitx5 -d"
 spawn-at-startup "~/.config/niri/scripts/toggle-eyecare.sh" "--sync"
+// 有窗口时暂停视频壁纸，空工作区恢复 / Pause video wallpaper while a window is open
+spawn-at-startup "/home/user/bin/mpvpaper-autopause"
 
 hotkey-overlay {
     skip-at-startup

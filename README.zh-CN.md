@@ -4,12 +4,14 @@
   <a href="README.md">English</a> | <strong>简体中文</strong>
 </div>
 
+> **个人配置仓库**：**glitch** — [glitch-cmyk658](https://github.com/glitch-cmyk658) 的 CachyOS / Niri / Noctalia 桌面配置，基于 [ech678/Nyxuri](https://github.com/ech678/Nyxuri) **v3.1.0**。个人改动、附带的本地插件/脚本和恢复说明见 [PERSONAL.md](PERSONAL.md)。
+
 <div align="center">
 
-<h1>Nyxuri</h1>
+<h1>glitch</h1>
 
-<p><strong>/nɪkˈsuːri/ · Arch / CachyOS 上的 Material You 桌面体验</strong><br />
-<sub>基于 Niri 和 Noctalia V5 —— 然后闭嘴！</sub></p>
+<p><strong>CachyOS / Arch 上的个人 Material You 桌面配置</strong><br />
+<sub>基于 Niri 和 Noctalia V5，派生自 Nyxuri v3.1.0</sub></p>
 
 <p>
   <a href="https://github.com/ech678/Nyxuri/stargazers"><img height="22" src="https://m3-markdown-badges.vercel.app/stars/3/3/ech678/Nyxuri" alt="Stars" /></a>
@@ -50,14 +52,14 @@
 
 ```bash
 # 浅克隆：只拉最新快照；要完整历史去掉 --depth 1
-git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
+git clone --depth 1 https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 
 ### 独立在线安装
 
 ```bash
-curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/glitch-cmyk658/glitch/main/install.sh | bash
 ```
 
 > [!TIP]
@@ -68,10 +70,10 @@ curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/
 
 ```bash
 # 通过 gh-proxy.org 独立安装
-curl -fsSL --connect-timeout 10 https://gh-proxy.org/https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+curl -fsSL --connect-timeout 10 https://gh-proxy.org/https://raw.githubusercontent.com/glitch-cmyk658/glitch/main/install.sh | bash
 
 # 通过 gh-proxy.org 克隆仓库
-git clone --depth 1 https://gh-proxy.org/https://github.com/ech678/Nyxuri.git ~/Nyxuri
+git clone --depth 1 https://gh-proxy.org/https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 </details>

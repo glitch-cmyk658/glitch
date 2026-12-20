@@ -21,8 +21,8 @@ binds {
     // 重新加载 Niri 配置文件 / Reload Niri configuration file
     Mod+Shift+R { spawn "niri" "msg" "action" "load-config-file"; }
 
-    // 锁定屏幕 (外壳网关) / Lock screen using shell gateway
-    Mod+L { spawn "~/.config/niri/scripts/shell-action.sh" "lock"; }
+    // 锁定屏幕 (Mod+L 让给 Vim 的「右」，锁屏挪到 Mod+Alt+L) / Lock screen (Mod+L is vim-right now)
+    Mod+Alt+L { spawn "~/.config/niri/scripts/shell-action.sh" "lock"; }
 
     // 显示快捷键提示覆盖层 / Show interactive hotkey overlay
     Mod+Slash { show-hotkey-overlay; }
@@ -44,6 +44,9 @@ binds {
 
     // 切换系统设置面板 (外壳网关) / Toggle shell system settings panel
     Mod+I { spawn "~/.config/niri/scripts/shell-action.sh" "settings"; }
+
+    // 开关控制中心面板 (系统/网络/音频等概览) / Toggle Noctalia control center
+    Mod+O { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
 
     // 切换剪贴板历史 (外壳网关) / Toggle shell clipboard history panel
     Mod+V { spawn "~/.config/niri/scripts/shell-action.sh" "clipboard"; }
@@ -67,7 +70,14 @@ binds {
     // -------------------------------------------------------------------------
     // 3. 焦点导航与窗口移动 / Focus Navigation & Window Movement
     // -------------------------------------------------------------------------
-    // 智能焦点导航 (达到边缘时自动穿透跨屏与跨工作区) / Smart focus (auto cross monitor & workspace)
+    // Vim 风格焦点导航：h/j/k/l = 左/下/上/右
+    // 达到边缘时自动穿透跨屏与跨工作区 / Smart focus (auto cross monitor & workspace)
+    Mod+H { focus-column-or-monitor-left; }
+    Mod+J { focus-window-or-workspace-down; }
+    Mod+K { focus-window-or-workspace-up; }
+    Mod+L { focus-column-or-monitor-right; }
+
+    // 方向键保留为备份 / Arrow keys kept as fallback
     Mod+Left  { focus-column-or-monitor-left; }
     Mod+Right { focus-column-or-monitor-right; }
     Mod+Down  { focus-window-or-workspace-down; }
@@ -77,17 +87,28 @@ binds {
     Mod+Z { focus-column-left; }
     Mod+C { focus-column-right; }
 
-    // 智能窗口/列搬运 (推至边缘时自动搬运至相邻显示器或工作区) / Smart movement (auto move to monitor & workspace)
-    Mod+Ctrl+Left  { move-column-left-or-to-monitor-left; }
-    Mod+Ctrl+Right { move-column-right-or-to-monitor-right; }
-    Mod+Ctrl+Down  { move-window-down-or-to-workspace-down; }
-    Mod+Ctrl+Up    { move-window-up-or-to-workspace-up; }
+    // Vim 风格窗口搬运：Shift = 精准，Ctrl = 智能跨屏/跨工作区
+    // Vim-style movement: Shift = precise, Ctrl = smart move to monitor/workspace
+    Mod+Shift+H { move-column-left; }
+    Mod+Shift+L { move-column-right; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
 
-    // Shift 辅助精准移动 (4 方向完整对称) / Precision movement with Shift modifier
+    Mod+Ctrl+H { move-column-left-or-to-monitor-left; }
+    Mod+Ctrl+L { move-column-right-or-to-monitor-right; }
+    Mod+Ctrl+J { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+K { move-window-up-or-to-workspace-up; }
+
+    // 方向键搬运保留为备份 / Arrow movement kept as fallback
     Mod+Shift+Left  { move-column-left; }
     Mod+Shift+Right { move-column-right; }
     Mod+Shift+Down  { move-window-down; }
     Mod+Shift+Up    { move-window-up; }
+
+    Mod+Ctrl+Left  { move-column-left-or-to-monitor-left; }
+    Mod+Ctrl+Right { move-column-right-or-to-monitor-right; }
+    Mod+Ctrl+Down  { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Up    { move-window-up-or-to-workspace-up; }
 
     // 工作区方向导航 (Down / Up) / Workspace Navigation
     Mod+D { focus-workspace-down; }

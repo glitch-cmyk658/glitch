@@ -21,6 +21,8 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Gtk, Gdk, GtkLayerShell, GLib, Pango
 
 from . import theme
+from .config import ALL_SUPPORTED_EXTENSIONS, get_wallpaper_destination_dir
+from .importer import import_wallpapers, load_add_start_dir, save_add_start_dir
 from .lock import release_instance_lock
 from .scanner import WallpaperScanner
 from .backend import apply_wallpaper
@@ -209,6 +211,8 @@ class WallpaperPickerWindow(Gtk.Window):
         self.flowbox = None
         self.chip_buttons = []
         self.chip_revealers = []
+        self._add_dialog_open = False
+        self._toast_timer_id = None
 
         self.scanner = WallpaperScanner(on_thumb_ready_cb=self.on_thumb_ready)
         self.scanner.scan()
@@ -302,6 +306,13 @@ class WallpaperPickerWindow(Gtk.Window):
             dialog.pack_start(self._build_empty_state(), True, True, 0)
 
         self.overlay.add(dialog)
+        self.toast = Gtk.Label()
+        self.toast.get_style_context().add_class("toast")
+        self.toast.set_halign(Gtk.Align.CENTER)
+        self.toast.set_valign(Gtk.Align.END)
+        self.toast.set_margin_bottom(24)
+        self.toast.set_no_show_all(True)
+        self.overlay.add_overlay(self.toast)
         outer.add(self.overlay)
 
         # Scrim behind the dialog (modal dim layer); clicks bubble up to the
@@ -328,6 +339,24 @@ class WallpaperPickerWindow(Gtk.Window):
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
 
+        add = Gtk.Button()
+        add.set_valign(Gtk.Align.CENTER)
+        add.set_focus_on_click(False)
+        add.set_tooltip_text("Add wallpapers from files (Ctrl+I)")
+        add.get_style_context().add_class("add-btn")
+        add_face = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        add_face.set_halign(Gtk.Align.CENTER)
+        add_face.set_valign(Gtk.Align.CENTER)
+        add_face.get_style_context().add_class("add-btn-face")
+        add_icon = _symbolic_icon("list-add-symbolic", 18)
+        if add_icon is not None:
+            add_icon.set_halign(Gtk.Align.CENTER)
+            add_icon.set_valign(Gtk.Align.CENTER)
+            add_face.pack_start(add_icon, False, False, 0)
+        add_face.pack_start(Gtk.Label(label="Add"), False, False, 0)
+        add.add(add_face)
+        add.connect("clicked", self.on_add_clicked)
+
         close = Gtk.Button()
         close.set_valign(Gtk.Align.CENTER)
         close.set_focus_on_click(False)
@@ -353,6 +382,7 @@ class WallpaperPickerWindow(Gtk.Window):
         appbar.pack_start(self.count_label, False, False, 0)
         appbar.pack_start(spacer, True, True, 0)
         appbar.pack_end(close, False, False, 0)
+        appbar.pack_end(add, False, False, 0)
         return appbar
 
     def _build_chips(self):
@@ -543,6 +573,148 @@ class WallpaperPickerWindow(Gtk.Window):
         self.count_label.set_text(str(len(visible)))
 
     # ── Signal handlers ──────────────────────────────────────────────────────
+    def _show_toast(self, text, timeout_ms=2600):
+        if self._toast_timer_id is not None:
+            GLib.source_remove(self._toast_timer_id)
+            self._toast_timer_id = None
+        self.toast.set_text(text)
+        self.toast.show()
+        self._toast_timer_id = GLib.timeout_add(timeout_ms, self._hide_toast)
+
+    def _hide_toast(self):
+        self._toast_timer_id = None
+        self.toast.hide()
+        return GLib.SOURCE_REMOVE
+
+    def on_add_clicked(self, button=None):
+        if self.is_dismissing or self._add_dialog_open:
+            return
+        self._add_dialog_open = True
+        chooser = Gtk.FileChooserDialog(
+            title="Add wallpapers",
+            transient_for=None,
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        chooser.set_modal(True)
+        chooser.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        chooser.add_button("_Add", Gtk.ResponseType.ACCEPT)
+        chooser.set_default_response(Gtk.ResponseType.ACCEPT)
+        chooser.set_select_multiple(True)
+        chooser.set_local_only(True)
+
+        filt = Gtk.FileFilter()
+        filt.set_name("Images and videos")
+        for ext in sorted(ALL_SUPPORTED_EXTENSIONS):
+            filt.add_pattern(f"*{ext}")
+            filt.add_pattern(f"*{ext.upper()}")
+        chooser.add_filter(filt)
+        start_dir = load_add_start_dir()
+        if os.path.isdir(start_dir):
+            try:
+                chooser.set_current_folder(start_dir)
+            except Exception:
+                pass
+
+        # The picker is an OVERLAY layer-shell with an exclusive keyboard
+        # grab; unmap it while the normal GTK file chooser is open.
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
+        self.hide()
+        try:
+            response = chooser.run()
+            files = chooser.get_filenames() if response == Gtk.ResponseType.ACCEPT else []
+        finally:
+            chooser.destroy()
+        self._add_dialog_open = False
+        if self.is_dismissing:
+            return
+        self.show()
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        if not files:
+            self.search_entry.grab_focus()
+            return
+        save_add_start_dir(os.path.dirname(files[0]))
+        try:
+            added, skipped = import_wallpapers(files, get_wallpaper_destination_dir())
+        except Exception as e:
+            print(f"Add wallpaper error: {e}", file=sys.stderr)
+            self._show_toast("Could not add wallpaper")
+            self.search_entry.grab_focus()
+            return
+        if not added:
+            self._show_toast("No supported wallpapers selected")
+            self.search_entry.grab_focus()
+            return
+        self.refresh_after_import(added)
+        msg = f"Added {len(added)} wallpaper" + ("" if len(added) == 1 else "s")
+        if skipped:
+            msg += f" · skipped {len(skipped)}"
+        self._show_toast(msg)
+
+    def refresh_after_import(self, added_paths):
+        added_real = {os.path.realpath(p) for p in added_paths}
+        if self._toast_timer_id is not None:
+            GLib.source_remove(self._toast_timer_id)
+            self._toast_timer_id = None
+        if self._search_debounce_id is not None:
+            GLib.source_remove(self._search_debounce_id)
+            self._search_debounce_id = None
+        if self._fade_tick_id is not None:
+            GLib.source_remove(self._fade_tick_id)
+            self._fade_tick_id = None
+        self._fading = []
+        self.scanner.scan()
+        self.current_wp_path = self.scanner.get_current_wallpaper()
+        self.search_query = ""
+        self.active_cat_idx = 0
+        self._applied_thumbs = set()
+        self.thumb_widgets = {}
+        self.chip_buttons = []
+        self.chip_revealers = []
+        old_child = self.get_child()
+        if old_child is not None:
+            self.remove(old_child)
+            old_child.destroy()
+        self._build_ui()
+        self.show_all()
+        self.scanner.set_thumb_queue(self.scanner.items)
+        self.scanner.load_next_thumb_batch()
+        for item in self.scanner.items:
+            if item.path in added_real:
+                self.scanner.ensure_thumbnail(item)
+        self.scroll.get_vadjustment().connect("value-changed", self._on_scroll)
+        GLib.idle_add(self._reveal)
+        GLib.idle_add(self._focus_added, added_real)
+
+    def _focus_added(self, added_real):
+        if self.is_dismissing or self.flowbox is None:
+            return GLib.SOURCE_REMOVE
+        target = None
+        for child in self.flowbox.get_children():
+            if child.item.path in added_real:
+                target = child
+                break
+        if target is None:
+            self.search_entry.grab_focus()
+            return GLib.SOURCE_REMOVE
+        self.flowbox.select_child(target)
+        target.grab_focus()
+        GLib.timeout_add(60, self._scroll_to_card, target)
+        return GLib.SOURCE_REMOVE
+
+    def _scroll_to_card(self, child):
+        if self.is_dismissing or self.flowbox is None:
+            return GLib.SOURCE_REMOVE
+        try:
+            ok, x, y = child.translate_coordinates(self.flowbox, 0, 0)
+            y = y if ok else child.get_allocation().y
+        except Exception:
+            y = child.get_allocation().y
+        adj = self.scroll.get_vadjustment()
+        top = max(adj.get_lower(), y - 16)
+        bottom = adj.get_upper() - adj.get_page_size()
+        self.scroll.snap_to(min(top, bottom))
+        return GLib.SOURCE_REMOVE
+
     def on_search_changed(self, entry):
         self.search_query = entry.get_text()
         if self._search_debounce_id is not None:
@@ -660,6 +832,11 @@ class WallpaperPickerWindow(Gtk.Window):
         # Ctrl+F → hand focus back to the search bar from anywhere
         if keyval == Gdk.KEY_f and mods & Gdk.ModifierType.CONTROL_MASK:
             self.search_entry.grab_focus()
+            return True
+
+        # Ctrl+I → add wallpapers from files
+        if keyval in (Gdk.KEY_i, Gdk.KEY_I) and mods & Gdk.ModifierType.CONTROL_MASK:
+            self.on_add_clicked()
             return True
 
         # Alt+1..9 → clear the search and jump straight to the n-th category

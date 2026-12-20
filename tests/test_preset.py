@@ -271,8 +271,9 @@ class TestPresetOperations(unittest.TestCase):
         self.assertIn('output_path = "/home/user/.config/niri/colors.kdl"', noctalia)
         self.assertNotIn('output_path = "/home/user/.config/niri/layout.kdl"', noctalia)
         parsed = tomllib.loads(noctalia)
-        niri_tpl = parsed.get("theme", {}).get("templates", {}).get("user", {}).get("nyxuri_niri_glow_material_you", {})
-        self.assertNotIn("post_hook", niri_tpl)
+        niri_tpl = parsed.get("theme", {}).get("templates", {}).get("user", {}).get("glitch_glow", {})
+        # 个人配置：渲染 colors.kdl 后运行 glitch-focus-accent 派生焦点环强调色
+        self.assertEqual(niri_tpl.get("post_hook"), "/home/user/.local/bin/glitch-focus-accent")
 
     @unittest.mock.patch("nyxuri.deploy.preset.timed_run")
     def test_apply_niri_glow_material_you_has_no_daemon_side_effect(self, mock_timed_run):

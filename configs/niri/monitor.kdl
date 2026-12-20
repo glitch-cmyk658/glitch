@@ -35,3 +35,8 @@
 //     position x=2560 y=0
 //     variable-refresh-rate on-demand=true
 // }
+
+// 本机：ThinkBook 内置 2560x1600@165Hz，保持 KDE 当前的 1.7 缩放
+output "eDP-1" {
+    scale 1.7
+}

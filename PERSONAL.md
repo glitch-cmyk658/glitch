@@ -16,7 +16,7 @@ cd ~/Nyxuri && ./install.sh
 
 配置里的 `/home/user` 是 Nyxuri 的占位符，部署时会自动替换成实际的 `$HOME`（覆盖 `noctalia-config.toml`、`fish_variables`、`niri/config.kdl` 和 `niri/__custom__.kdl`）。其它地方用 `~`：kitty 的 `launch` 动作和 niri 的 `spawn`（只展开命令名开头的 `~`）都会自己展开。例外是 niri 的 `environment { PATH ... }`，它的值不展开 `~`，所以 `niri/__custom__.kdl` 里 PATH 那行仍用 `/home/user` 占位符。
 
-> 新机器装完基础配置后，最好接着按下面的「extras 恢复」把 `pkg-center` 插件和辅助脚本放好——顶栏配置里引用了这个本地插件。
+> 新机器装完基础配置后，接着运行 `./extras/install.sh`（见下面的「extras 安装 / 卸载」）把 `pkg-center` 插件和辅助脚本放好——顶栏配置里引用了这个本地插件。
 
 ## 顶栏、Dock 与 Noctalia 外观
 
@@ -162,49 +162,25 @@ cd ~/Nyxuri && ./install.sh
 - `extras/noctalia/settings.toml` — Noctalia GUI override 快照（已脱敏路径与定位）。**它会覆盖 `noctalia-config.toml` 的同名项**：栏边距/缩放/粗细、锁屏组件、夜间模式、语言、主题、壁纸路径、插件启用和本地源等。
 - `extras/config/tmux/`、`extras/config/yazi/` — 配套的 tmux / yazi 配置；配色主题文件由 Noctalia 模板自动生成。
 
-可选恢复命令（在仓库目录里执行）：
+## extras 安装 / 卸载
+
+在仓库目录里运行（普通用户，不要加 sudo；脚本面向 Arch 系）：
 
 ```bash
-# 本地脚本
-install -Dm755 extras/bin/mpvpaper-autopause extras/bin/record-toggle \
-  extras/bin/kitty-smart-paste extras/bin/kitty extras/bin/welcome ~/bin/
-install -Dm755 extras/bin/glitch-focus-accent extras/bin/nvim-open ~/.local/bin/
-
-# nvim 桌面项（把 /home/user 换成你的 $HOME）
-mkdir -p ~/.local/share/applications
-sed "s|/home/user|$HOME|g" extras/applications/nvim-remote.desktop \
-  > ~/.local/share/applications/nvim-remote.desktop
-
-# 软件中心插件
-mkdir -p ~/Projects/noctalia-plugins
-cp -a extras/local-plugins/pkg-center ~/Projects/noctalia-plugins/
-# 可选：一次密码跑完 pacman 事务的 polkit 规则（也可在面板「更新」页点「授权一次」）
-sudo install -Dm644 extras/local-plugins/pkg-center/polkit/49-pkg-center-pacman.rules \
-  /etc/polkit-1/rules.d/49-pkg-center-pacman.rules
-
-# 可选：Noctalia GUI override（含插件开启状态、本地插件源、栏参数、锁屏/夜间模式等）
-mkdir -p ~/.local/state/noctalia
-sed "s|/home/user|$HOME|g" extras/noctalia/settings.toml > ~/.local/state/noctalia/settings.toml
-
-# 可选：tmux / yazi 基础配置
-mkdir -p ~/.config/tmux/themes ~/.config/yazi
-sed "s|/home/user|$HOME|g" extras/config/tmux/tmux.conf > ~/.config/tmux/tmux.conf
-install -Dm644 extras/config/tmux/themes/noctalia.conf ~/.config/tmux/themes/noctalia.conf
-install -Dm644 extras/config/yazi/yazi.toml extras/config/yazi/keymap.toml \
-  extras/config/yazi/init.lua extras/config/yazi/package.toml \
-  extras/config/yazi/theme.toml ~/.config/yazi/
+./extras/install.sh                    # 核心：辅助脚本 + nvim 桌面项 + pkg-center 插件（自动注册本地插件源并启用）
+./extras/install.sh --with-configs     # 再加 tmux / yazi 配置
+./extras/install.sh --with-settings    # 再套用 Noctalia settings.toml 快照（重启 Noctalia 后生效）
+./extras/install.sh --with-polkit      # 再装 pkg-center 的 polkit 规则（脚本里调用 sudo）
+./extras/install.sh --all              # 以上三项全开
+./extras/install.sh status             # 查看已记录的安装项
+./extras/install.sh uninstall          # 移除装的东西、还原安装前的备份，并停用/移除脚本添加的插件源
 ```
 
-恢复 `settings.toml` 后重启 Noctalia，插件一般会随配置启用；如果没有，执行 `noctalia msg plugins enable steven/pkg-center`（`noctalia/mpvpaper` 同理）。如果想手动注册本地插件源，在 `~/.local/state/noctalia/settings.toml` 的 `[plugins]` 下加入：
-
-```toml
-[[plugins.source]]
-kind = "path"
-location = "/home/user/Projects/noctalia-plugins"
-name = "local"
-```
-
-（把 `/home/user` 换成实际 `$HOME`。）然后在 Noctalia 设置里启用插件，或执行上面的 `noctalia msg plugins enable steven/pkg-center`。yazi 的插件依赖 `package.toml`，可用 `ya pkg install` 安装。
+- 安装前已有的文件会先移到 `~/.local/state/glitch-extras/backup/`，路径记录在 `manifest.tsv`；重复运行 install 不会覆盖最初的备份，`uninstall` 按记录还原或删除。
+- 本地插件默认放在 `~/Projects/noctalia-plugins/pkg-center`（可用 `NOCTALIA_PLUGINS_DIR` 改）。Noctalia 在运行时脚本会调用 `noctalia msg plugins source add <name> path <dir>` 和 `noctalia msg plugins enable steven/pkg-center`；没运行时会打印手动命令。插件源已存在且指向同一目录时不会重复添加，名字 `local` 被占用时会改用 `glitch-local`。
+- `--with-polkit` 装的是 `extras/local-plugins/pkg-center/polkit/49-pkg-center-pacman.rules`（一次密码跑完 pacman 事务；也可以在面板「更新」页点「授权一次」）。
+- `--with-settings` 的快照会覆盖 `noctalia-config.toml` 的同名项（栏边距/缩放/粗细、锁屏组件、夜间模式、语言、主题、壁纸路径、插件启用和本地源等），不想覆盖就别加。
+- 手动注册本地插件源时，在 `~/.local/state/noctalia/settings.toml` 的 `[plugins]` 下加入 `[[plugins.source]]`（`kind = "path"`、`location` 写插件目录的绝对路径、`name = "local"`）再启用插件。yazi 的插件依赖 `package.toml`，可用 `ya pkg install` 安装。
 
 ## 当前未安装 / 不在仓库里的东西
 

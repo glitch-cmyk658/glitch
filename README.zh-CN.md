@@ -56,6 +56,18 @@ git clone --depth 1 https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 
+### 个人 extras（辅助脚本、软件中心插件、可选配置）
+
+```bash
+cd ~/Nyxuri
+./extras/install.sh               # 辅助脚本、nvim 桌面项、本地 pkg-center 插件
+./extras/install.sh --all         # 再加 tmux/yazi 配置、Noctalia settings 快照、polkit 规则
+./extras/install.sh status
+./extras/install.sh uninstall     # 移除已安装项并还原安装前的备份
+```
+
+安装项记录在 `~/.local/state/glitch-extras/manifest.tsv`，已有文件会先备份到同目录的 `backup/`，`uninstall` 时还原。仅面向 Arch 系，详见 [PERSONAL.md](PERSONAL.md)。
+
 ### 独立在线安装
 
 ```bash
@@ -85,6 +97,7 @@ Nyxuri
 ├── install.sh                  # 极简引导入口
 ├── nyxuri/                     # Python 核心引擎（零 pip 依赖）
 ├── assets/                     # 静态资产（壁纸、fcitx5 皮肤模板）
+├── extras/                     # 个人 extras（辅助脚本、pkg-center 插件、安装脚本）
 └── configs/
     ├── niri/                   # 窗口管理器（.kdl、.toml）
     │   └── scripts/            # 胶水脚本与快捷网关

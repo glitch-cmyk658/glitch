@@ -56,6 +56,18 @@ git clone --depth 1 https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 
+### Personal extras (scripts, package center plugin, optional configs)
+
+```bash
+cd ~/Nyxuri
+./extras/install.sh               # helper scripts, nvim desktop entry, local pkg-center plugin
+./extras/install.sh --all         # also tmux/yazi configs, Noctalia settings snapshot, polkit rule
+./extras/install.sh status
+./extras/install.sh uninstall     # remove installed extras and restore backed-up files
+```
+
+Targets are recorded in `~/.local/state/glitch-extras/manifest.tsv`; existing files are backed up under `backup/` first and restored by `uninstall`. Arch-based systems only; see [PERSONAL.md](PERSONAL.md) for details.
+
 ### Standalone (online)
 
 ```bash
@@ -85,6 +97,7 @@ Nyxuri
 ├── install.sh                  # lightweight bootstrap entrypoint
 ├── nyxuri/                     # Python core engine (zero pip dependencies)
 ├── assets/                     # static assets (wallpapers, fcitx5 skin templates)
+├── extras/                     # personal extras (helper scripts, pkg-center plugin, installer)
 └── configs/
     ├── niri/                   # window manager (.kdl, .toml)
     │   └── scripts/            # glue scripts & action gateways

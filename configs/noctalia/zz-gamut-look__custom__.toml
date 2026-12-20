@@ -5,9 +5,10 @@
 transition = ["disc"]
 transition_duration = 900
 
-# GAMUT 的 Material You 单色图标 → Noctalia 原生图标着色（启动器 / Dock）
+# GAMUT 的 Material You 单色图标 → Noctalia 原生图标着色
+# Dock 保留应用原色图标（colorize_icons = false）；启动器仍保持着色
 [dock]
-colorize_icons = true
+colorize_icons = false
 
 [shell.launcher]
 colorize_icons = true

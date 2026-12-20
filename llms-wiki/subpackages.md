@@ -34,7 +34,7 @@ nyxuri/
 ├── deploy/                             部署子包
 │   ├── atomic.py                       atomic_replace_item（swap+preserve）+ Dunder walk + manifest preserve 快照
 │   ├── manifest.py                     .module.toml + .optional-apps.toml 解析、app 发现（两轴解耦，见下页）
-│   ├── templates.py                    _phase_render_templates（/home/user → $HOME、screenshot 路径）
+│   ├── templates.py                    _phase_render_templates（/home/user → $HOME、screenshot 路径；niri/config.kdl 与 __custom__.kdl 一起渲染）
 │   ├── assets.py                       壁纸部署（WallpaperDeployResult、no-clobber 同步 + 外部包下载 + managed 账本）
 │   ├── hardware.py                     classify_gpu_devices（诊断报告的纯文本 PCI 设备分类）
 │   ├── preset.py                       预设切换（active 状态、src 四分支、apply 窄路径、接入 state.json 账本）

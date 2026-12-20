@@ -45,6 +45,11 @@ def _phase_render_templates(only_app: Optional[str] = None) -> None:
             screenshot_target = f'screenshot-path "{rel_pics}/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"'
             content = re.sub(r'^\s*(//)?\s*screenshot-path\s+.*', screenshot_target, content, flags=re.MULTILINE)
             niri_conf.write_text(content, encoding="utf-8")
+        niri_custom = config_dir / MAIN_WM / "__custom__.kdl"
+        if niri_custom.is_file():
+            content = niri_custom.read_text(encoding="utf-8", errors="replace")
+            content = content.replace("/home/user", str(home))
+            niri_custom.write_text(content, encoding="utf-8")
 
     if only_app in (None, "fish"):
         fish_vars = config_dir / "fish" / "fish_variables"

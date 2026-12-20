@@ -37,7 +37,9 @@ layout {
 
 // 全局默认编辑器：vi/vim 系一律用 nvim（拷过来的 AppImage 那份，不是 pacman 的）
 // niri 启动的 GUI 程序继承这份环境；config.kdl 里的 environment 块会与本块合并。
-// 必须绝对路径 —— niri 的 PATH 是系统默认那串，不含 ~/bin。
+// 必须是完整路径 —— niri 的 PATH 是系统默认那串，不含 ~/bin。
+// 这里不能用 ~：niri 只对 spawn 的命令名开头展开 ~，environment 的值原样传给子进程。
+// 所以 PATH 这行保留家目录占位符，部署时由 Nyxuri 替换成实际 $HOME。
 environment {
     EDITOR "/usr/bin/nvim"
     VISUAL "/usr/bin/nvim"
@@ -83,18 +85,18 @@ window-rule {
 //   （niri-config 源码里是 retain(!conflicts_with) + extend）。本文件在 config.kdl 里最后 include，
 //   所以这里写的会赢。⚠️ 同一个 binds { } 块里重复才是硬错误，会让整份配置加载失败。
 binds {
-    Mod+Shift+V { spawn "sh" "-c" "/home/user/bin/record-toggle"; }
+    Mod+Shift+V { spawn "~/bin/record-toggle"; }
 
     Mod+E { spawn "bennu"; }
 
     // 壁纸选择器改用带「添加壁纸」的自定义版；该文件和 wallpaper_picker__custom__
     // 都含 __custom__，Nyxuri 更新时会原样保留。
-    Mod+W repeat=false { spawn "/home/user/.config/noctalia/tools/wallpaper-picker__custom__.py"; }
+    Mod+W repeat=false { spawn "~/.config/noctalia/tools/wallpaper-picker__custom__.py"; }
 
     // 截图改用 Babry 0.6.3（覆盖 binds.kdl 的 niri 原生 screenshot）。
-    // 用绝对路径：niri 的 PATH 环境不含 ~/.local/bin。
+    // 用 ~ 写路径（niri spawn 会展开开头的 ~）；niri 的 PATH 环境不含 ~/.local/bin。
     // 原 niri 窗口截图 Alt+Print 保留作后备；Babry 需编辑时用 --screen / --edit。
-    Mod+Shift+S { spawn "/home/user/.local/bin/babry"; }
-    Print       { spawn "/home/user/.local/bin/babry"; }
-    Ctrl+Print  { spawn "/home/user/.local/bin/babry" "--screen"; }
+    Mod+Shift+S { spawn "~/.local/bin/babry"; }
+    Print       { spawn "~/.local/bin/babry"; }
+    Ctrl+Print  { spawn "~/.local/bin/babry" "--screen"; }
 }

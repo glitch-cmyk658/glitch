@@ -14,7 +14,7 @@ cd ~/Nyxuri && ./install.sh
 
 个人层统一用 `glitch` 命名（nvim 的 `lua/glitch/` 模块与 `:Glitch` 命令、Noctalia 的 `glitch_*` 模板、kitty 主题 `glitch.conf`、`nvim-glitch.sock` 等）；引擎和上游自带的 `nyxuri` 命令 / 路径保持不变，例如 `nyxuri_gtk3` / `nyxuri_gtk4` 模板键是 `nyxuri gtk` 模块写死查找的名字，所以保留。
 
-配置里的 `/home/user` 是 Nyxuri 的占位符，部署时会自动替换成实际的 `$HOME`（覆盖 `noctalia-config.toml`、`niri/config.kdl`）。`niri/__custom__.kdl` 和 `kitty.conf` 里给 `~/bin`、`~/.local/bin` 的绝对路径沿用了本机用户名 `/home/user`，换用户名时需要改一下。
+配置里的 `/home/user` 是 Nyxuri 的占位符，部署时会自动替换成实际的 `$HOME`（覆盖 `noctalia-config.toml`、`fish_variables`、`niri/config.kdl` 和 `niri/__custom__.kdl`）。其它地方用 `~`：kitty 的 `launch` 动作和 niri 的 `spawn`（只展开命令名开头的 `~`）都会自己展开。例外是 niri 的 `environment { PATH ... }`，它的值不展开 `~`，所以 `niri/__custom__.kdl` 里 PATH 那行仍用 `/home/user` 占位符。
 
 > 新机器装完基础配置后，最好接着按下面的「extras 恢复」把 `pkg-center` 插件和辅助脚本放好——顶栏配置里引用了这个本地插件。
 

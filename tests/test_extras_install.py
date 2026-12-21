@@ -18,6 +18,7 @@ _CORE_BIN = (
     "kitty-smart-paste",
     "kitty",
     "welcome",
+    "ocr",
 )
 _LOCAL_BIN = ("glitch-focus-accent", "nvim-open")
 _YAZI_FILES = ("yazi.toml", "keymap.toml", "init.lua", "package.toml", "theme.toml")

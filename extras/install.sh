@@ -308,7 +308,7 @@ cmd_install() {
     info "安装 glitch extras -> $HOME_DIR" "Installing glitch extras -> $HOME_DIR"
 
     local f
-    for f in mpvpaper-autopause record-toggle kitty-smart-paste kitty welcome; do
+    for f in mpvpaper-autopause record-toggle kitty-smart-paste kitty welcome ocr; do
         install_plain "$EXTRAS_DIR/bin/$f" "$HOME_DIR/bin/$f" 755
     done
     install_plain "$EXTRAS_DIR/bin/glitch-focus-accent" "$HOME_DIR/.local/bin/glitch-focus-accent" 755

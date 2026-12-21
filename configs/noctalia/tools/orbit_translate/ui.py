@@ -50,6 +50,7 @@ class TranslationWindow(Gtk.Window):
         selected_text: str,
         message: str = "",
         prestarted: tuple[ProviderEngine, ResultRelay] | None = None,
+        title: str = "划词翻译",
     ):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.config = config
@@ -58,6 +59,7 @@ class TranslationWindow(Gtk.Window):
         self.prestarted_relay = prestarted[1] if prestarted else None
         self.selected_text = selected_text
         self.message = message
+        self.title = title
         self.closed = False
         self.destroyed = False
         self.panel_positioned = False
@@ -427,7 +429,7 @@ class TranslationWindow(Gtk.Window):
         title_icon = Gtk.Label(label="\U000f0674")
         title_icon.get_style_context().add_class("translate-title-icon")
         header.pack_start(title_icon, False, False, 0)
-        title = Gtk.Label(label="划词翻译")
+        title = Gtk.Label(label=self.title)
         title.set_xalign(0)
         title.get_style_context().add_class("translate-title")
         header.pack_start(title, True, True, 0)

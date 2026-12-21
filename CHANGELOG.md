@@ -9,6 +9,7 @@
 
 ### Added
 - 新增划词翻译：`Alt+E` 在指针下方弹出译文浮窗，`Alt+Shift+E` 翻译剪贴板；星环 System Tools 新增 Translate 设置入口
+- 新增全屏/框选翻译：`Alt+T` 截图 OCR 翻译当前屏幕、`Alt+Shift+T` 框选后 OCR 翻译；新增通用 OCR 命令行 `extras/bin/ocr`（图片 + PDF，装到 `~/bin/ocr`）
 
 ### Changed
 - Niri 默认改用 expressive 布局（圆角 16、间距 16），旧的 12px 版本保留为 compact

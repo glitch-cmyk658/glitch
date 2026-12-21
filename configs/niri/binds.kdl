@@ -70,6 +70,10 @@ binds {
     // 划词翻译 (读取 PRIMARY 选区，在指针下方弹出 M3 翻译浮窗) / Translate the current selection below the pointer
     Alt+E repeat=false cooldown-ms=500 hotkey-overlay-title="Translate selection" { spawn "~/.config/niri/scripts/shell-action.sh" "translate"; }
     Alt+Shift+E repeat=false hotkey-overlay-title="Translate clipboard" { spawn "~/.config/noctalia/tools/orbit-translate.py" "--clipboard"; }
+    // 屏幕翻译 (截图后 OCR，再弹出 M3 翻译浮窗) / Translate OCR text from the focused screen
+    Alt+T repeat=false cooldown-ms=500 hotkey-overlay-title="Translate screen (OCR)" { spawn "~/.config/noctalia/tools/orbit-translate.py" "--screen"; }
+    // 框选翻译 (slurp 框选后 OCR，再弹出 M3 翻译浮窗；Esc 取消) / Translate OCR text from a selected region
+    Alt+Shift+T repeat=false hotkey-overlay-title="Translate region (OCR)" { spawn "~/.config/noctalia/tools/orbit-translate.py" "--region"; }
 
     // -------------------------------------------------------------------------
     // 3. 焦点导航与窗口移动 / Focus Navigation & Window Movement

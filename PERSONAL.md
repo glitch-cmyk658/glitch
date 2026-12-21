@@ -106,9 +106,17 @@ cd ~/Nyxuri && ./install.sh
 - 源码在 `configs/noctalia/tools/orbit-translate.py` + `orbit_translate/`，从 [WALKERKILLER/orbit-translate](https://github.com/WALKERKILLER/orbit-translate) 的最新 main 收进来（原生于 Nyxuri v4 的 Noctalia 工具，2026-12-21 移植回来）。
 - **`Alt+E`**：`binds.kdl` → `shell-action.sh translate` → 读取 Wayland PRIMARY 选区，在指针下方弹出 M3 浮窗，多渠道并行展示译文。
 - **`Alt+Shift+E`**：读普通剪贴板（部分 PDF 阅读器不写 PRIMARY），直接带 `--clipboard`。
+- **`Alt+T` / `Alt+Shift+T`**：全屏 / 框选翻译。截图（`grim` / `slurp`+`grim`）→ `~/bin/ocr`（`chi_sim+eng`）→ 同一个翻译浮窗；屏幕模式默认 `source=auto`、最多 1200 字，框选按 Esc 取消。
+- 终端入口：`orbit-translate.py --screen | --region | --text-file PATH | --clipboard`；`--source / --target / --max-chars` 可覆盖配置。
 - 配置 `~/.config/noctalia/tools/orbit-translate__custom__.toml`（仓库带模板，Dunder 保护）：默认启用免 Key 的 MyMemory、DeepL 免费、Yandex（`en → zh-CN`，并行 3 路）；更多渠道在 Orbit › System Tools › Translate（或 `orbit-translate.py --settings`）里开关。
 - 一次性进程，零常驻、不缓存译文；色调读 `~/.cache/nyxuri/palette.toml`（Noctalia 生成），读不到用内置色。
-- 依赖：`python-gobject`、`gtk3`、`gtk-layer-shell`、`wl-clipboard`（本机已装，`configs/noctalia/.module.toml` 已声明）。`orbit-translate.py --check-deps` 可自检。
+- 依赖：`python-gobject`、`gtk3`、`gtk-layer-shell`、`wl-clipboard`（本机已装，`configs/noctalia/.module.toml` 已声明）；屏幕翻译还要 `grim`、`slurp` 和 `extras/bin/ocr`（`extras/install.sh` 装到 `~/bin/ocr`）。`orbit-translate.py --check-deps` 可自检。
+
+## OCR（`~/bin/ocr`）
+
+- 仓库 `extras/bin/ocr`（`extras/install.sh` 装到 `~/bin/ocr`）：通用 OCR，图片（PNG/JPEG/WebP/BMP/TIFF/GIF/HEIC/AVIF 等，`-` 读 stdin）与 PDF（文本层优先，扫描页 `pdftoppm` + `tesseract`）；支持 `--lang`（默认 `chi_sim+eng`）、`--psm`、`--mode auto|text|ocr`、`--pages`、`--dpi`、`--json`、`-o`。退出码：0 有文本、2 参数/文件/依赖错误、3 识别不出文本。
+- 语言数据优先 `~/.local/share/dsh-pdf-ocr/tessdata/`（与 DSH `pdf_read` 共用），回退 `/usr/share/tessdata`；不落持久缓存。
+- 桌面入口：`Alt+T` 全屏翻译、`Alt+Shift+T` 框选翻译（链路 `orbit-translate.py --screen/--region` → `ocr`）。详见 `llms-wiki/ocr.md` 与 `llms-wiki/orbit-translate.md`。
 
 ## niri 桌面
 
@@ -123,6 +131,7 @@ cd ~/Nyxuri && ./install.sh
 - **`Mod+W`** 打开自定义壁纸选择器（覆盖原本的壁纸选择器）。
 - **`Mod+Shift+S` / `Print`** 用 Babry 截图；`Ctrl+Print` 整屏；原有 niri 原生 `Alt+Print` 窗口截图保留作后备。
 - **`Alt+E`** 划词翻译：选中文字后按，在指针下方弹出译文浮窗；`Alt+Shift+E` 翻译普通剪贴板（给不写 PRIMARY 选区的软件用）。
+- **`Alt+T` / `Alt+Shift+T`** 全屏 / 框选翻译：OCR 后复用同一个译文浮窗。
 - 上游保留的入口：`Mod+Tab` 概览、`Mod+Return` kitty、`Mod+R` 启动器、`Mod+A` / 鼠标侧键 Orbit 星环、`Mod+Grave` Scratchpad、`Mod+N` 护眼、`Mod+I` 设置、`Mod+V` 剪贴板、`Mod+Slash` 快捷键提示。
 
 ### 窗口规则与其它
@@ -166,7 +175,7 @@ cd ~/Nyxuri && ./install.sh
 
 - `extras/local-plugins/pkg-center/` — 软件中心插件源码（`service.luau`、`panel.luau`、`widget.luau`、`plugin.toml`、中英文翻译）和可选 polkit 规则。
 - `extras/bin/` — 配置引用的本地脚本：
-  - `mpvpaper-autopause`、`record-toggle`、`kitty-smart-paste`、`kitty`、`welcome`、`nvim-open` → 放 `~/bin/` 或 `~/.local/bin/`（`nvim-open` 属于 `~/.local/bin/`）
+  - `mpvpaper-autopause`、`record-toggle`、`kitty-smart-paste`、`kitty`、`welcome`、`ocr`、`nvim-open` → 放 `~/bin/` 或 `~/.local/bin/`（`nvim-open` 属于 `~/.local/bin/`）
   - `glitch-focus-accent` → `~/.local/bin/`
 - `extras/applications/nvim-remote.desktop` — `nvim-open` 的 desktop entry，方便把文本/代码文件默认交给运行中的 nvim。
 - `extras/noctalia/settings.toml` — Noctalia GUI override 快照（已脱敏路径与定位）。**它会覆盖 `noctalia-config.toml` 的同名项**：栏边距/缩放/粗细、锁屏组件、夜间模式、语言、主题、壁纸路径、插件启用和本地源等。

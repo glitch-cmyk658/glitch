@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import subprocess
+import sys
 import time
 
 # Password managers (KeePassXC, wl-copy --sensitive) mark secrets with this
@@ -21,12 +22,12 @@ class CaptureError(Exception):
         return self.message
 
 
-def normalize_text(text: str, max_chars: int) -> str:
+def normalize_text(text: str, max_chars: int, empty_message: str = "没有读取到选中文本") -> str:
     if max_chars < 1:
         raise CaptureError("invalid", "文本长度上限无效")
     normalized = text.strip()
     if not normalized:
-        raise CaptureError("empty", "没有读取到选中文本")
+        raise CaptureError("empty", empty_message)
     if len(normalized) <= max_chars:
         return normalized
     if max_chars <= 3:
@@ -62,6 +63,21 @@ def capture_clipboard(timeout_ms: int, max_chars: int, runner=None) -> str:
     if result.returncode != 0:
         raise CaptureError("empty", "剪贴板为空")
     return normalize_text(_decode(result.stdout, "剪贴板"), max_chars)
+
+
+def read_text_file(path: str, max_chars: int) -> str:
+    """Read OCR/pipe text from a file path, or stdin when path is '-'."""
+    try:
+        if path == "-":
+            raw = sys.stdin.read()
+        else:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                raw = handle.read()
+    except OSError as exc:
+        raise CaptureError("system", f"无法读取文本: {path}") from exc
+    except UnicodeError as exc:
+        raise CaptureError("invalid", f"文本编码无效: {path}") from exc
+    return normalize_text(raw, max_chars, empty_message="没有读取到文本")
 
 
 def _remaining(deadline: float) -> float:

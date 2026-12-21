@@ -40,6 +40,8 @@ Quick reference: `nyxhelp keys`. For Niri's full overlay, press <kbd>Super</kbd>
 | <kbd>Super</kbd> + <kbd>A</kbd> / <kbd>Super</kbd> + <kbd>Mouse Forward</kbd> | Orbit vector radial launcher |
 | <kbd>Alt</kbd> + <kbd>E</kbd> | Translate selection (M3 popup below pointer) |
 | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | Translate the regular clipboard |
+| <kbd>Alt</kbd> + <kbd>T</kbd> | Translate the focused screen (screenshot → OCR → popup) |
+| <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Translate a selected screen region (drag → OCR → popup; Esc cancels) |
 | <kbd>Super</kbd> + <kbd>L</kbd> | Lock screen |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Screenshot |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Reload Niri |

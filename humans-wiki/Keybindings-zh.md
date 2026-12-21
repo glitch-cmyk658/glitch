@@ -40,6 +40,8 @@
 | <kbd>Super</kbd> + <kbd>A</kbd> / <kbd>Super</kbd> + <kbd>鼠标前侧键</kbd> | Orbit 矢量星环启动器 |
 | <kbd>Alt</kbd> + <kbd>E</kbd> | 划词翻译（选中文字后按，在指针下方弹出译文浮窗） |
 | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>E</kbd> | 翻译普通剪贴板 |
+| <kbd>Alt</kbd> + <kbd>T</kbd> | 全屏翻译（截图 → OCR → 译文浮窗） |
+| <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | 框选翻译（拖动框选 → OCR → 译文浮窗；Esc 取消） |
 | <kbd>Super</kbd> + <kbd>L</kbd> | 锁屏 |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | 截图 |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | 重载 Niri |

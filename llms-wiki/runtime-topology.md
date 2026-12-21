@@ -16,9 +16,10 @@
   │     └── toggle-eyecare.sh --sync ─► 同步护眼模式状态与色温
   │
   ├── 2. 交互脚本层 (Keybindings 触发)
-  │     ├── shell-action.sh    ───────► 统一动作网关 (8大动作: launcher/session/settings/clipboard/lock/wallpaper-random/wallpaper-picker/radial-launcher)
+  │     ├── shell-action.sh    ───────► 统一动作网关 (9大动作: launcher/session/settings/clipboard/lock/wallpaper-random/wallpaper-picker/radial-launcher/translate)
   │     │     ├── launcher (Mod+R)       ───────► Noctalia 面板: noctalia msg panel-toggle launcher
   │     │     ├── radial-launcher (Mod+A) ──────► Orbit 星环: orbit-launcher.py (~/.config/noctalia/tools/)
+  │     │     ├── translate (Alt+E)      ──────► 划词翻译: orbit-translate.py (~/.config/noctalia/tools/)
   │     │     ├── wallpaper-picker (Mod+W) ─────► 壁纸选择器: wallpaper-picker.py (~/.config/noctalia/tools/)
   │     │     └── session (Mod+X) / 等 ────────► 分发至 Shell IPC (noctalia msg / 未来自研 Shell)
   │     ├── Super + ~          ───────► niri-scratch-toggle.sh (Kitty 浮动终端切换)

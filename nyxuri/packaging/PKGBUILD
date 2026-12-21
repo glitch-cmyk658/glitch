@@ -23,6 +23,7 @@ depends=(
   'fish'
   'fzf'
   'gtk-layer-shell'
+  'gtk3'
   'inotify-tools'
   'jq'
   'kitty'
@@ -35,6 +36,7 @@ depends=(
   'tmux'
   'ttf-jetbrains-mono'
   'ttf-jetbrains-mono-nerd'
+  'wl-clipboard'
   'wlsunset'
   'xdg-desktop-portal'
 )

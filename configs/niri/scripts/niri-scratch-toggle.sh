@@ -115,6 +115,12 @@ case "$TARGET_APP" in
         niri msg action spawn -- kitty --app-id "scratchpad" -e nyxuri clean
         ;;
 
+    translate|translate-settings|Translate)
+        # Settings TUI in the floating scratchpad Kitty; the popup itself is Alt+E.
+        niri msg action spawn -- kitty --app-id "scratchpad" --title "Translate" \
+            -e "$HOME/.config/noctalia/tools/orbit-translate.py" --settings
+        ;;
+
     *)
         # Custom command or script execution
         if [[ "$TARGET_APP" =~ ^~.* ]]; then

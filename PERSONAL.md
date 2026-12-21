@@ -39,8 +39,8 @@ cd ~/Nyxuri && ./install.sh
 
 视觉与基础值（`noctalia-config.toml`）：
 
-- 整条栏背景透明（`background_opacity = 0.0`、`border_width = 0.0`、`shadow = false`），按钮是胶囊样式：`capsule = true`、圆角 `80`、`capsule_opacity = 0.79`、`capsule_border = "outline"`、`capsule_foreground = "secondary"`、`capsule_padding = 10`、`panel_overlap = 12`。
-- 字体 `JetBrains Mono`，字重 `600`；`g1` 胶囊组内是系统监控（`glyph = "cpu"`，不做可视化）和内存（不显示图标、不做可视化）。
+- 整条栏背景透明（`background_opacity = 0.0`、`border_width = 0.0`、`shadow = false`），按钮是胶囊样式：`capsule = true`、圆角 `80`、`capsule_opacity = 0.79`、`capsule_border = "outline_variant"`、`capsule_foreground = "secondary"`、`capsule_padding = 10`、`panel_overlap = 12`。
+- 字体 `JetBrains Mono`，字重 `600`；`g1` 胶囊组内是系统监控（`glyph = "cpu"`，不做可视化）和内存（不显示图标、不做可视化），分组 `border = "outline_variant"`、`fill = "surface_container"`。
 - `active_window`：图标 + 文字，`icon_size = 16`，最长 `240` 字符，标题悬停滚动，空标题不显示。
 - `network`：显示标签、`vpn_status = "replace"`、不显示 VPN 标签；**左键**打开控制中心的网络页（`panel-toggle control-center network`），**右键**开关 Wi-Fi。
 - `bluetooth`：始终显示标签（没有连接设备也显示）；**左键**打开控制中心蓝牙页，**右键**开关蓝牙。
@@ -50,7 +50,7 @@ cd ~/Nyxuri && ./install.sh
 ### Dock 与图标着色
 
 - Dock 固定在屏幕边缘自动隐藏：`auto_hide = true`、`margin_edge = 0`、`radius = 20`、`show_dots = true`、`smart_auto_hide = false`；`pinned` 顺序为 `kitty`、`wechat`、`helium`、`org.kde.plasma-systemmonitor`、`Clash Verge`、`qq`、`zettlr`。
-- `zz-gamut-look__custom__.toml` 里：`[dock] colorize_icons = false`，Dock 保留应用原色图标；`[shell.launcher] colorize_icons = true`，启动器仍走 Material You 单色着色。`extras/noctalia/settings.toml` 里窗口切换器也有 `colorize_icons = true`。
+- `zz-gamut-look__custom__.toml` 里：`[dock] colorize_icons = false`、`[shell.launcher] colorize_icons = false`，Dock 与启动器都保留应用原色图标；`extras/noctalia/settings.toml` 里窗口切换器有 `colorize_icons = true`。
 - 壁纸切换过渡用 Noctalia 原生 `disc` 圆形扩张，时长 `900ms`。
 - 桌面组件当前启用一个 `audio_visualizer`（64 bands，`primary`/`secondary` 配色、镜像、空闲时也显示）；旧的 `fancy_audio_visualizer` 条目只是保留在配置里，未排在 `widget_order` 中。
 - 控制中心/会话/壁纸面板都是 `floating` 原生浮动样式，平时在 `top_right` 或屏幕中央；`pkg-center` 面板也使用同一套原生浮动面板壳（`floating` + `top_right`，680×720）。
@@ -101,6 +101,15 @@ cd ~/Nyxuri && ./install.sh
 - 视频壁纸：由官方插件 `noctalia/mpvpaper` 接管（`settings.toml` 里已启用）；`wallpaper-hook.sh` 对视频用 `ffmpeg` 抽第 1 秒帧给 Noctalia 取色；`mpvpaper-autopause` 在 niri 活跃工作区有窗口时通过插件 IPC 暂停视频壁纸，工作区清空后恢复（事件流驱动，断线回退 0.5 秒轮询，每 30 秒重申状态；日志 `~/.cache/mpvpaper-autopause.log`）。
 - `configs/noctalia/wallpaper-hook.sh` 末尾还会尝试执行 `$HOME/bin/greeter-bg --hook` 更新登录界面背景；这个脚本不在仓库里（见「当前未安装」）。
 
+## 划词翻译（Orbit Translate）
+
+- 源码在 `configs/noctalia/tools/orbit-translate.py` + `orbit_translate/`，从 [WALKERKILLER/orbit-translate](https://github.com/WALKERKILLER/orbit-translate) 的最新 main 收进来（原生于 Nyxuri v4 的 Noctalia 工具，2026-12-21 移植回来）。
+- **`Alt+E`**：`binds.kdl` → `shell-action.sh translate` → 读取 Wayland PRIMARY 选区，在指针下方弹出 M3 浮窗，多渠道并行展示译文。
+- **`Alt+Shift+E`**：读普通剪贴板（部分 PDF 阅读器不写 PRIMARY），直接带 `--clipboard`。
+- 配置 `~/.config/noctalia/tools/orbit-translate__custom__.toml`（仓库带模板，Dunder 保护）：默认启用免 Key 的 MyMemory、DeepL 免费、Yandex（`en → zh-CN`，并行 3 路）；更多渠道在 Orbit › System Tools › Translate（或 `orbit-translate.py --settings`）里开关。
+- 一次性进程，零常驻、不缓存译文；色调读 `~/.cache/nyxuri/palette.toml`（Noctalia 生成），读不到用内置色。
+- 依赖：`python-gobject`、`gtk3`、`gtk-layer-shell`、`wl-clipboard`（本机已装，`configs/noctalia/.module.toml` 已声明）。`orbit-translate.py --check-deps` 可自检。
+
 ## niri 桌面
 
 ### 快捷键（个人改动）
@@ -113,6 +122,7 @@ cd ~/Nyxuri && ./install.sh
 - **`Mod+E`** 用 Bennu 打开文件管理器（覆盖原本的 Nautilus）。
 - **`Mod+W`** 打开自定义壁纸选择器（覆盖原本的壁纸选择器）。
 - **`Mod+Shift+S` / `Print`** 用 Babry 截图；`Ctrl+Print` 整屏；原有 niri 原生 `Alt+Print` 窗口截图保留作后备。
+- **`Alt+E`** 划词翻译：选中文字后按，在指针下方弹出译文浮窗；`Alt+Shift+E` 翻译普通剪贴板（给不写 PRIMARY 选区的软件用）。
 - 上游保留的入口：`Mod+Tab` 概览、`Mod+Return` kitty、`Mod+R` 启动器、`Mod+A` / 鼠标侧键 Orbit 星环、`Mod+Grave` Scratchpad、`Mod+N` 护眼、`Mod+I` 设置、`Mod+V` 剪贴板、`Mod+Slash` 快捷键提示。
 
 ### 窗口规则与其它
@@ -130,8 +140,8 @@ cd ~/Nyxuri && ./install.sh
 - 形态素材在 `configs/niri/__forms__/`：
   - `effects/`：`normal.kdl`、`eyecare.kdl`、`xray-blur.kdl`
   - `glow/`：`default.kdl`、`glow.kdl`、`glow-material-you.kdl`
-  - `layout/`：`default.kdl`（圆角 12、间距 12）、`expressive.kdl`（圆角 16、间距 16）
-- 仓库里的 `glow.kdl` → `__forms__/glow/glow-material-you.kdl`、`layout.kdl` → `__forms__/layout/default.kdl` 是相对软链接；`effects.kdl` 是运行时由护眼脚本创建/切换的软链接（不跟踪，Nyxuri `preserve` 列表会保留）。
+  - `layout/`：`expressive.kdl`（圆角 16、间距 16，默认）、`compact.kdl`（圆角 12、间距 12）
+- 仓库里的 `glow.kdl` → `__forms__/glow/glow-material-you.kdl`、`layout.kdl` → `__forms__/layout/expressive.kdl` 是相对软链接；`effects.kdl` 是运行时由护眼脚本创建/切换的软链接（不跟踪，Nyxuri `preserve` 列表会保留）。
 - `toggle-eyecare.sh` 支持 `toggle`、`on`、`off`、`set-temp <1000-10000>`、`--sync`：开护眼时把 `effects.kdl` 指向 `eyecare.kdl`，记录之前的形态到 `.effects-form`，温度写 `eyecare_temp`（默认 5500K），用 `wlsunset` 调色温；关闭时恢复上次形态（默认 `normal.kdl`）；`--sync` 在启动时对齐状态，链接损坏会修复为 normal；有 Noctalia 时会先调用 `nightlight-disable` 释放 gamma 锁；锁文件在 `$XDG_RUNTIME_DIR/nyxuri-$UID-eyecare.lock`。
 - `glitch-focus-accent`（`~/.local/bin/`，由 `glitch_glow` 模板的 `post_hook` 调用）：读取 `colors.kdl` 顶部的 `// glitch-focus-accent <primary> <background>` 标记，按主色相偏移 +12°、饱和度提到 0.75、根据背景明暗选亮度，重写 `focus-ring` 的 `active-color`。
 - `niri-brightness.sh`：先调 Noctalia 的 `brightness-up/down`；若失败且当前是内屏（eDP/LVDS/DSI 或识别不到但有 backlight），退回 `brightnessctl set 5%+/-`；外屏在 Noctalia 开启 `enable_ddcutil` 时不重复操作，否则才用 `ddcutil setvcp 10 ± 10`。当前 `[brightness] enable_ddcutil = false`。

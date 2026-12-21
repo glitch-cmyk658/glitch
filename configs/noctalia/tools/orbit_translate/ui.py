@@ -26,6 +26,13 @@ class TranslationWindow(Gtk.Window):
     RESULT_MIN_HEIGHT = 96
     RESULT_DEFAULT_HEIGHT = 340
     RESULT_MAX_HEIGHT = 520
+    # User resize limits: drag the panel's right/bottom edges, or Super+right-drag anywhere.
+    RESIZE_MIN_WIDTH = 300
+    RESIZE_MIN_HEIGHT = 180
+    RESIZE_MAX_WIDTH = 1000
+    RESIZE_MAX_HEIGHT = 1200
+    RESIZE_EDGE = 6
+    RESIZE_CORNER = 20
     LANGUAGE_OPTIONS = (
         ("auto", "自动检测"),
         ("en", "英语"),
@@ -67,6 +74,11 @@ class TranslationWindow(Gtk.Window):
         self.drag_pointer = (0, 0)
         self.drag_origin = (0, 0)
         self.resize_size = (0, 0)
+        self.resize_axes = (True, True)
+        self.resize_chrome = 200
+        self.header: Gtk.Box | None = None
+        self.close_button: Gtk.Button | None = None
+        self._cursor_name: str | None = ""
         self.cards: dict[
             str,
             tuple[Gtk.Label, Gtk.Label, Gtk.Button, Gtk.Revealer, Gtk.Button, Gtk.Revealer],
@@ -425,6 +437,8 @@ class TranslationWindow(Gtk.Window):
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         header.get_style_context().add_class("translate-topbar")
+        header.set_tooltip_text("拖动标题栏移动窗口；拖动右下角或边缘调整大小")
+        self.header = header
         # Nerd Font md-creation sparkles, matching Orbit's Nerd Font icon set.
         title_icon = Gtk.Label(label="\U000f0674")
         title_icon.get_style_context().add_class("translate-title-icon")
@@ -435,6 +449,7 @@ class TranslationWindow(Gtk.Window):
         header.pack_start(title, True, True, 0)
         close_button = self._icon_button("window-close", "关闭", "translate-close")
         close_button.connect("clicked", lambda *_args: self.close())
+        self.close_button = close_button
         header.pack_end(close_button, False, False, 0)
         panel.pack_start(header, False, False, 0)
 
@@ -1042,6 +1057,7 @@ class TranslationWindow(Gtk.Window):
         self._update_pointer_inside_panel(pointer_x, pointer_y)
         if not self.panel_positioned:
             self._position_panel(pointer_x, pointer_y)
+        self._update_pointer_cursor(pointer_x, pointer_y)
 
     def _on_captured_motion(self, _controller, x: float, y: float) -> None:
         if self.closed:
@@ -1051,6 +1067,7 @@ class TranslationWindow(Gtk.Window):
     def _on_captured_leave(self, _controller) -> None:
         if self.closed:
             return
+        self._set_pointer_cursor(None)
         if self.pointer_inside_panel:
             self.pointer_inside_panel = False
             self._refresh_idle_dismiss(reset=True)
@@ -1086,11 +1103,13 @@ class TranslationWindow(Gtk.Window):
         if self.drag_mode and button in (1, 3):
             self.drag_mode = None
         self._update_pointer_inside_panel(int(x), int(y))
+        self._update_pointer_cursor(int(x), int(y))
         self._mark_activity()
 
     def _on_grab_broken(self, _widget, _event) -> bool:
         self.held_buttons.clear()
         self.drag_mode = None
+        self._set_pointer_cursor(None)
         if self.pointer_inside_panel:
             self.pointer_inside_panel = False
         self._refresh_idle_dismiss(reset=True)
@@ -1116,14 +1135,143 @@ class TranslationWindow(Gtk.Window):
                     self.drag_origin[0] + delta_x,
                     self.drag_origin[1] + delta_y,
                 )
+                self._set_pointer_cursor("grabbing")
             else:
-                width = max(300, min(560, self.resize_size[0] + delta_x))
-                height = max(240, min(860, self.resize_size[1] + delta_y))
-                self.panel.set_size_request(width, height)
-                self._move_panel(*self.drag_origin)
+                width = self.resize_size[0] + delta_x if self.resize_axes[0] else self.resize_size[0]
+                height = self.resize_size[1] + delta_y if self.resize_axes[1] else self.resize_size[1]
+                self._resize_panel_to(width, height)
+                self._set_pointer_cursor(self._resize_cursor(self.resize_axes))
             return
         if not self.panel_positioned:
             self._position_panel(pointer_x, pointer_y)
+        self._update_pointer_cursor(pointer_x, pointer_y)
+
+    def _resize_panel_to(self, width: int, height: int) -> None:
+        surface_width, surface_height, _panel_width, _panel_height = self._panel_metrics()
+        origin_x, origin_y = self.drag_origin
+        max_width = max(
+            self.RESIZE_MIN_WIDTH,
+            min(self.RESIZE_MAX_WIDTH, surface_width - origin_x),
+        )
+        max_height = max(
+            self.RESIZE_MIN_HEIGHT,
+            min(self.RESIZE_MAX_HEIGHT, surface_height - origin_y),
+        )
+        width = max(self.RESIZE_MIN_WIDTH, min(max_width, int(width)))
+        height = max(self.RESIZE_MIN_HEIGHT, min(max_height, int(height)))
+        if self.result_scroll is not None:
+            available = max(1, height - self.resize_chrome)
+            self.result_scroll.fit_min_height = 0
+            self.result_scroll.set_max_content_height(available)
+            self.result_scroll.queue_resize()
+        self.panel.set_size_request(width, height)
+        self._move_panel(origin_x, origin_y)
+
+    def _panel_chrome(self) -> int:
+        panel_height = self.panel.get_allocated_height()
+        if self.result_scroll is None:
+            return max(0, panel_height)
+        scroll_height = self.result_scroll.get_allocated_height()
+        if panel_height > 1 and scroll_height > 1:
+            return max(96, panel_height - scroll_height)
+        return 200
+
+    def _begin_drag(self, mode: str, x: int, y: int, axes: tuple[bool, bool] = (True, True)) -> None:
+        if not self.panel_positioned:
+            self._position_panel(x, y)
+        allocation = self.panel.get_allocation()
+        self.drag_pointer = (x, y)
+        self.drag_origin = (allocation.x, allocation.y)
+        self.drag_mode = mode
+        if mode == "resize":
+            self.resize_size = (allocation.width, allocation.height)
+            self.resize_axes = axes
+            self.resize_chrome = self._panel_chrome()
+
+    def _inside_panel(self, x: int, y: int) -> bool:
+        allocation = self.panel.get_allocation()
+        return (
+            allocation.x <= x <= allocation.x + allocation.width
+            and allocation.y <= y <= allocation.y + allocation.height
+        )
+
+    def _resize_zone(self, x: int, y: int) -> tuple[bool, bool] | None:
+        allocation = self.panel.get_allocation()
+        right = allocation.x + allocation.width
+        bottom = allocation.y + allocation.height
+        if not (allocation.x <= x <= right and allocation.y <= y <= bottom):
+            return None
+        in_corner = (
+            x >= right - self.RESIZE_CORNER and y >= bottom - self.RESIZE_CORNER
+        )
+        if in_corner:
+            return (True, True)
+        near_right = x >= right - self.RESIZE_EDGE
+        near_bottom = y >= bottom - self.RESIZE_EDGE
+        if near_right:
+            return (True, False)
+        if near_bottom:
+            return (False, True)
+        return None
+
+    def _header_zone(self, x: int, y: int) -> bool:
+        if self.header is None:
+            return False
+        header_alloc = self.header.get_allocation()
+        if not (
+            header_alloc.x <= x <= header_alloc.x + header_alloc.width
+            and header_alloc.y <= y <= header_alloc.y + header_alloc.height
+        ):
+            return False
+        if self.close_button is not None:
+            button_alloc = self.close_button.get_allocation()
+            if (
+                button_alloc.x <= x <= button_alloc.x + button_alloc.width
+                and button_alloc.y <= y <= button_alloc.y + button_alloc.height
+            ):
+                return False
+        return True
+
+    @staticmethod
+    def _resize_cursor(axes: tuple[bool, bool]) -> str:
+        if axes[0] and axes[1]:
+            return "nwse-resize"
+        if axes[0]:
+            return "ew-resize"
+        return "ns-resize"
+
+    def _update_pointer_cursor(self, x: int, y: int) -> None:
+        if self.drag_mode == "move":
+            self._set_pointer_cursor("grabbing")
+            return
+        if self.drag_mode == "resize":
+            self._set_pointer_cursor(self._resize_cursor(self.resize_axes))
+            return
+        if self._inside_panel(x, y):
+            axes = self._resize_zone(x, y)
+            if axes is not None:
+                self._set_pointer_cursor(self._resize_cursor(axes))
+                return
+            if self._header_zone(x, y):
+                self._set_pointer_cursor("grab")
+                return
+        self._set_pointer_cursor(None)
+
+    def _set_pointer_cursor(self, name: str | None) -> None:
+        if self._cursor_name == name:
+            return
+        window = self.get_window()
+        if window is None:
+            return
+        try:
+            if name is None:
+                window.set_cursor(None)
+            else:
+                display = self.get_display() or Gdk.Display.get_default()
+                window.set_cursor(Gdk.Cursor.new_from_name(display, name))
+            self._cursor_name = name
+        except (AttributeError, GLib.Error, TypeError):
+            return
 
     def _position_panel(self, pointer_x: int, pointer_y: int) -> None:
         if self.panel_positioned:
@@ -1202,25 +1350,25 @@ class TranslationWindow(Gtk.Window):
         if state & Gdk.ModifierType.MOD4_MASK and button in (1, 3):
             if not self.panel_positioned:
                 self._position_panel(x, y)
-            allocation = self.panel.get_allocation()
-            inside = (
-                allocation.x <= x <= allocation.x + allocation.width
-                and allocation.y <= y <= allocation.y + allocation.height
-            )
-            if not inside:
+            if not self._inside_panel(x, y):
                 return False
-            self.drag_pointer = (x, y)
-            self.drag_origin = (allocation.x, allocation.y)
             if button == 1:
-                self.drag_mode = "move"
+                self._begin_drag("move", x, y)
             else:
-                self.drag_mode = "resize"
-                self.resize_size = (allocation.width, allocation.height)
-            return False
+                self._begin_drag("resize", x, y, axes=(True, True))
+            return True
         if button != 1:
             return False
-        if not self._widget_contains(self.panel, x, y):
+        if not self._inside_panel(x, y):
             self.close()
+            return False
+        axes = self._resize_zone(x, y)
+        if axes is not None:
+            self._begin_drag("resize", x, y, axes=axes)
+            return True
+        if self._header_zone(x, y):
+            self._begin_drag("move", x, y)
+            return True
         return False
 
     @staticmethod

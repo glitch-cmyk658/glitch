@@ -110,6 +110,7 @@ cd ~/Nyxuri && ./install.sh
 - 终端入口：`orbit-translate.py --screen | --region | --text-file PATH | --clipboard`；`--source / --target / --max-chars` 可覆盖配置。
 - 配置 `~/.config/noctalia/tools/orbit-translate__custom__.toml`（仓库带模板，Dunder 保护）：默认启用免 Key 的 MyMemory、DeepL 免费、Yandex（`en → zh-CN`，并行 3 路）；更多渠道在 Orbit › System Tools › Translate（或 `orbit-translate.py --settings`）里开关。
 - 一次性进程，零常驻、不缓存译文；色调读 `~/.cache/nyxuri/palette.toml`（Noctalia 生成），读不到用内置色。
+- 浮窗操作：左键拖标题栏移动，拖右/下边缘或右下角调整大小（光标会变），保留 `Super+左键` 移动、`Super+右键` 任意处缩放。
 - 依赖：`python-gobject`、`gtk3`、`gtk-layer-shell`、`wl-clipboard`（本机已装，`configs/noctalia/.module.toml` 已声明）；屏幕翻译还要 `grim`、`slurp` 和 `extras/bin/ocr`（`extras/install.sh` 装到 `~/bin/ocr`）。`orbit-translate.py --check-deps` 可自检。
 
 ## OCR（`~/bin/ocr`）

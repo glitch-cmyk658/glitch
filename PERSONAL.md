@@ -10,7 +10,7 @@ git clone https://github.com/glitch-cmyk658/glitch.git ~/Nyxuri
 cd ~/Nyxuri && ./install.sh
 ```
 
-已有 Nyxuri 环境时，也可以用 `./install.sh config`（或 `nyxuri install config`）只重新部署配置。
+已有 Nyxuri 环境时，也可以用 `./install.sh install config`（或 `nyxuri install config`）只重新部署配置。
 
 个人层统一用 `glitch` 命名（nvim 的 `lua/glitch/` 模块与 `:Glitch` 命令、Noctalia 的 `glitch_*` 模板、kitty 主题 `glitch.conf`、`nvim-glitch.sock` 等）；引擎和上游自带的 `nyxuri` 命令 / 路径保持不变，例如 `nyxuri_gtk3` / `nyxuri_gtk4` 模板键是 `nyxuri gtk` 模块写死查找的名字，所以保留。
 

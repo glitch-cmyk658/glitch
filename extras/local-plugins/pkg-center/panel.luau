@@ -515,8 +515,7 @@ local function operationNode()
     local lines = op.log or {}
     if #lines > 0 then
       local lineNodes = {}
-      local start = math.max(1, #lines - 7)
-      for i = start, #lines do
+      for i = 1, #lines do
         table.insert(lineNodes, ui.row({ key = "oplog-row-" .. i, paddingH = 4 }, {
           ui.label({
             key = "oplog-" .. i,
@@ -540,6 +539,23 @@ local function operationNode()
   }, children)
 end
 
+local function activityTabRows()
+  local rows = {}
+  local node = operationNode()
+  if node ~= nil then
+    table.insert(rows, node)
+  else
+    table.insert(rows, ui.label({
+      key = "op-empty",
+      text = tr("op.empty"),
+      fontSize = 12,
+      color = "on_surface_variant",
+      maxLines = 2,
+    }))
+  end
+  return rows
+end
+
 render = function()
   if type(snapshot) ~= "table" then
     snapshot = noctalia.state.get(STATE_KEY) or {}
@@ -554,6 +570,7 @@ render = function()
     { id = "search", label = tr("tab.search") },
     { id = "updates", label = tr("tab.updates") .. (pending > 0 and (" " .. tostring(pending)) or "") },
     { id = "installed", label = tr("tab.installed") },
+    { id = "activity", label = tr("tab.activity") .. (opRunning() and " ●" or "") },
   }
   for _, info in ipairs(tabs) do
     table.insert(tabButtons, ui.button({
@@ -575,6 +592,8 @@ render = function()
     bodyRows = updatesTabRows()
   elseif tab == "installed" then
     bodyRows = installedTabRows()
+  elseif tab == "activity" then
+    bodyRows = activityTabRows()
   else
     bodyRows = searchTabRows()
   end
@@ -621,11 +640,6 @@ render = function()
     }, bodyRows),
   }
 
-  local opNode = operationNode()
-  if opNode ~= nil then
-    table.insert(children, opNode)
-  end
-
   panel.render(ui.column({
     gap = 10,
     flexGrow = 1,
@@ -668,7 +682,7 @@ function onIpc(event, payload)
     payload = arg
   end
   if tostring(event) == "tab" and type(payload) == "string"
-      and (payload == "search" or payload == "updates" or payload == "installed") then
+      and (payload == "search" or payload == "updates" or payload == "installed" or payload == "activity") then
     tab = payload
     confirmRemove = nil
     render()

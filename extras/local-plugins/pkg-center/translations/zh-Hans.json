@@ -34,7 +34,8 @@
   "tab": {
     "search": "搜索",
     "updates": "更新",
-    "installed": "已安装"
+    "installed": "已安装",
+    "activity": "操作记录"
   },
   "search": {
     "placeholder": "搜索官方仓库和 AUR…",
@@ -88,7 +89,8 @@
     "command_missing": "缺少所需命令。",
     "timeout": "操作超时。",
     "exit_code": "退出码 {code}",
-    "still_running": "另一个操作仍在运行。"
+    "still_running": "另一个操作仍在运行。",
+    "empty": "还没有操作记录。"
   },
   "notify": {
     "done_title": "软件中心",

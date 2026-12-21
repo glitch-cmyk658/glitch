@@ -34,7 +34,8 @@
   "tab": {
     "search": "Search",
     "updates": "Updates",
-    "installed": "Installed"
+    "installed": "Installed",
+    "activity": "Activity"
   },
   "search": {
     "placeholder": "Search official repos and AUR…",
@@ -88,7 +89,8 @@
     "command_missing": "Required command is missing.",
     "timeout": "Operation timed out.",
     "exit_code": "Exit code {code}",
-    "still_running": "Another operation is still running."
+    "still_running": "Another operation is still running.",
+    "empty": "No operations yet."
   },
   "notify": {
     "done_title": "Package Center",

@@ -45,7 +45,7 @@ enabled = true
 fill = "surface_container"
 foreground = "secondary"
 id = "g1"
-members = ["sysmon", "ram", "gpu_temp", "gpu_usage", "gpu_vram"]
+members = ["sysmon", "ram", "gpu_temp"]
 opacity = 0.79
 padding = 10.0
 radius = 80.0
@@ -349,18 +349,6 @@ type = "sysmon"
 stat = "gpu_temp"
 glyph = "temperature"
 custom_label = "GPU"
-visualization = "none"
-
-[widget.gpu_usage]
-type = "sysmon"
-stat = "gpu_usage"
-glyph = "gauge"
-visualization = "none"
-
-[widget.gpu_vram]
-type = "sysmon"
-stat = "gpu_vram"
-glyph = "database"
 visualization = "none"
 
 [widget.mpvpaper]

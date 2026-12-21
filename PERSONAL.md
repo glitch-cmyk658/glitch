@@ -33,14 +33,14 @@ cd ~/Nyxuri && ./install.sh
 
 | 位置 | 内容 |
 |---|---|
-| `start` | `launcher` 启动器、`workspaces` 工作区、`group:g1`（`sysmon` + `ram` + GPU 温度/占用/显存胶囊组）、`active_window` 当前窗口标题 |
+| `start` | `launcher` 启动器、`workspaces` 工作区、`group:g1`（`sysmon` + `ram` + GPU 温度胶囊组）、`active_window` 当前窗口标题 |
 | `center` | `clock`（`{:%m/%d/%y %H:%M}`） |
 | `end` | `pkg` 软件中心、`network`、`bluetooth`、`media`、`volume`、`tray`、`notifications`、`session` |
 
 视觉与基础值（`noctalia-config.toml`）：
 
 - 整条栏背景透明（`background_opacity = 0.0`、`border_width = 0.0`、`shadow = false`），按钮是胶囊样式：`capsule = true`、圆角 `80`、`capsule_opacity = 0.79`、`capsule_border = "outline_variant"`、`capsule_foreground = "secondary"`、`capsule_padding = 10`、`panel_overlap = 12`。
-- 字体 `JetBrains Mono`，字重 `600`；`g1` 胶囊组内是系统监控（`glyph = "cpu"`，不做可视化）、内存（不显示图标、不做可视化），以及 NVIDIA GPU 温度（`gpu_temp`，带 `GPU` 前缀）、占用（`gpu_usage`）和显存占比（`gpu_vram`），都用 Noctalia 原生 `sysmon` 读取（NVML/hwmon），不做可视化；分组 `border = "outline_variant"`、`fill = "surface_container"`。
+- 字体 `JetBrains Mono`，字重 `600`；`g1` 胶囊组内是系统监控（`glyph = "cpu"`，不做可视化）、内存（不显示图标、不做可视化）和 NVIDIA GPU 温度（`gpu_temp`，带 `GPU` 前缀，Noctalia 原生 `sysmon` 经 NVML/hwmon 读取，不做可视化；占用/显存不常显，保持顶栏紧凑），分组 `border = "outline_variant"`、`fill = "surface_container"`。
 - `active_window`：图标 + 文字，`icon_size = 16`，最长 `240` 字符，标题悬停滚动，空标题不显示。
 - `network`：显示标签、`vpn_status = "replace"`、不显示 VPN 标签；**左键**打开控制中心的网络页（`panel-toggle control-center network`），**右键**开关 Wi-Fi。
 - `bluetooth`：始终显示标签（没有连接设备也显示）；**左键**打开控制中心蓝牙页，**右键**开关蓝牙。

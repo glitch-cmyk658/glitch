@@ -79,6 +79,29 @@ window-rule {
     default-floating-position x=24 y=24 relative-to="bottom-right"
 }
 
+// NoteE 随手记浮窗（notee quick）：先打开极简 nvim，Mod+Q 关闭后由 wrapper
+// 检测退出并弹合集选择；Esc 跳过、草稿保留。
+window-rule {
+    match app-id=r"^notee-quick$"
+    open-floating true
+    default-column-width { proportion 0.38; }
+    default-window-height { proportion 0.40; }
+}
+
+// NoteE 收纳随手记的合集选择浮窗。
+window-rule {
+    match app-id=r"^notee-quick-pick$"
+    open-floating true
+    default-column-width { proportion 0.32; }
+    default-window-height { proportion 0.34; }
+}
+
+// NoteE TUI（notee tui）。
+window-rule {
+    match app-id=r"^notee-tui$"
+    open-maximized true
+}
+
 // 录屏：Mod+Shift+V 开始 / 停止（wf-recorder，存到 ~/Videos）
 // 文件管理器：Mod+E 用 Bennu（覆盖 binds.kdl 里原本的 Nautilus）
 //   覆盖方式说明：niri 允许「不同 binds { } 块」里定义同一个键，后解析的整条替换先解析的
@@ -99,4 +122,12 @@ binds {
     Mod+Shift+S { spawn "~/.local/bin/babry"; }
     Print       { spawn "~/.local/bin/babry"; }
     Ctrl+Print  { spawn "~/.local/bin/babry" "--screen"; }
+
+    // NoteE：Mod+Alt+N 随手记浮窗；Mod+Alt+T 打开 TUI
+    Mod+Alt+N repeat=false hotkey-overlay-title="NoteE 随手记" {
+        spawn "~/.local/bin/notee" "quick" "--root" "/home/user/notes"
+    }
+    Mod+Alt+T repeat=false hotkey-overlay-title="NoteE" {
+        spawn "kitty" "--class" "notee-tui" "--title" "NoteE" "-e" "/home/user/.local/bin/notee" "tui" "--root" "/home/user/notes"
+    }
 }

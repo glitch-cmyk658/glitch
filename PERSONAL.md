@@ -133,12 +133,14 @@ cd ~/Nyxuri && ./install.sh
 - **`Mod+Shift+S` / `Print`** 用 Babry 截图；`Ctrl+Print` 整屏；原有 niri 原生 `Alt+Print` 窗口截图保留作后备。
 - **`Alt+E`** 划词翻译：选中文字后按，在指针下方弹出译文浮窗；`Alt+Shift+E` 翻译普通剪贴板（给不写 PRIMARY 选区的软件用）。
 - **`Alt+T` / `Alt+Shift+T`** 全屏 / 框选翻译：OCR 后复用同一个译文浮窗。
+- **`Mod+Alt+N`** NoteE 随手记浮窗（`notee quick --root ~/notes`，写完按 `Mod+Q` 关窗后弹合集选择）；**`Mod+Alt+T`** 打开 NoteE TUI（`kitty --class notee-tui` 运行 `notee tui --root ~/notes`）。
 - 上游保留的入口：`Mod+Tab` 概览、`Mod+Return` kitty、`Mod+R` 启动器、`Mod+A` / 鼠标侧键 Orbit 星环、`Mod+Grave` Scratchpad、`Mod+N` 护眼、`Mod+I` 设置、`Mod+V` 剪贴板、`Mod+Slash` 快捷键提示。
 
 ### 窗口规则与其它
 
 - 普通 `kitty` 和 `nvim-desktop` 默认最大化（`open-maximized true`），`Mod+F` 可还原成 50% 栏宽。
 - KuroCat（AUR `kurocat-pet-bin`）浮动贴右下角（24, 24）、不抢焦点；`~/.config/kuro-cat-pet/settings.json` 里的 `scale` 控制猫的大小。
+- NoteE 随手记 / 合集选择浮窗（`notee-quick`、`notee-quick-pick`）和 `notee-tui` 最大化规则在 `__custom__.kdl`。
 - 概览背景暖黑遮罩 `#1b110d99`，阴影 `#140a0790`，tab/insert 指示用琥珀色（`__custom__.kdl`）。
 - `monitor.kdl` 为内置 `eDP-2`（Hybrid MUX 下；ASUS 天选 Air FA401UM）设置 1.7 缩放（2560×1600）。
 - `input__custom__.kdl`：关闭热角，键盘 numlock，触摸板 tap / 自然滚动 / `dwt` / `dwtp`，鼠标 `accel-speed -0.72`。

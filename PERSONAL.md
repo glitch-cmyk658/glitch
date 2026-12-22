@@ -140,7 +140,7 @@ cd ~/Nyxuri && ./install.sh
 - 普通 `kitty` 和 `nvim-desktop` 默认最大化（`open-maximized true`），`Mod+F` 可还原成 50% 栏宽。
 - KuroCat（AUR `kurocat-pet-bin`）浮动贴右下角（24, 24）、不抢焦点；`~/.config/kuro-cat-pet/settings.json` 里的 `scale` 控制猫的大小。
 - 概览背景暖黑遮罩 `#1b110d99`，阴影 `#140a0790`，tab/insert 指示用琥珀色（`__custom__.kdl`）。
-- `monitor.kdl` 为内置 `eDP-1` 设置 1.7 缩放（ThinkBook 2560×1600）。
+- `monitor.kdl` 为内置 `eDP-2`（Hybrid MUX 下；ASUS 天选 Air FA401UM）设置 1.7 缩放（2560×1600）。
 - `input__custom__.kdl`：关闭热角，键盘 numlock，触摸板 tap / 自然滚动 / `dwt` / `dwtp`，鼠标 `accel-speed -0.72`。
 - 启动项：`session-shell.sh`、`fcitx5 -d`、`toggle-eyecare.sh --sync`、`mpvpaper-autopause`；截图库存 `~/Pictures/Screenshots/`。
 - `nvim-open`（已收录到 `extras/bin/`）把文件送到运行中 nvim 的 `$XDG_RUNTIME_DIR/nvim-glitch.sock`，没有实例则开新的 `kitty --app-id nvim-desktop nvim`；对应桌面项在 `extras/applications/nvim-remote.desktop`。

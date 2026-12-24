@@ -115,11 +115,11 @@ binds {
     Print       { spawn "~/.local/bin/babry"; }
     Ctrl+Print  { spawn "~/.local/bin/babry" "--screen"; }
 
-    // NoteE：Mod+Alt+N 随手记浮窗；Mod+Alt+T 打开 TUI
+    // NoteE：Mod+Alt+N 随手记浮窗；Mod+Alt+T 打开 TUI（任意目录先到工作区选择页）
     Mod+Alt+N repeat=false hotkey-overlay-title="NoteE 随手记" {
         spawn "kitty" "--class" "notee-quick" "--title" "NoteE · 随手记" "-e" "/home/user/.local/bin/notee" "quick" "--root" "/home/user/notes"
     }
     Mod+Alt+T repeat=false hotkey-overlay-title="NoteE" {
-        spawn "kitty" "--class" "notee-tui" "--title" "NoteE" "-e" "/home/user/.local/bin/notee" "tui" "--root" "/home/user/notes"
+        spawn "kitty" "--class" "notee-tui" "--title" "NoteE" "-e" "/home/user/.local/bin/notee" "tui"
     }
 }

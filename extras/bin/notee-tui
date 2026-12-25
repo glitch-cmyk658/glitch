@@ -1,0 +1,11 @@
+#!/usr/bin/env fish
+# NoteE TUI 启动器（桌面快捷键用）：在 TUI 里进入某个工作区后退出，
+# 就在该工作区目录下留一个交互式 shell；没选工作区退出则直接关窗。
+set -l tmp (mktemp -t notee-cwd.XXXXXX)
+command "$HOME/.local/bin/notee" tui --cwd-file="$tmp" $argv
+set -l cwd (string trim -- (cat -- "$tmp" 2>/dev/null))
+rm -f -- "$tmp"
+if test -n "$cwd"; and test -d "$cwd"
+    cd -- "$cwd"
+    exec fish -i
+end

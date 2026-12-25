@@ -45,3 +45,19 @@ function y
     end
     rm -f -- "$tmp"
 end
+
+# `notee tui` 退出后把当前 shell 留在所选工作区目录（同 yazi 的 --cwd-file 用法）；
+# 其他子命令原样透传给 notee 可执行文件。
+function notee
+    if test (count $argv) -ge 1; and test "$argv[1]" = tui
+        set -l tmp (mktemp -t notee-cwd.XXXXXX)
+        command notee $argv --cwd-file="$tmp"
+        set -l cwd (string trim -- (cat -- "$tmp" 2>/dev/null))
+        rm -f -- "$tmp"
+        if test -n "$cwd"; and test -d "$cwd"; and test "$cwd" != "$PWD"
+            cd -- "$cwd"
+        end
+    else
+        command notee $argv
+    end
+end

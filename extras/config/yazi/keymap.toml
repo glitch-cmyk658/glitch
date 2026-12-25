@@ -16,12 +16,10 @@ prepend_keymap = [
 	#    shell 端的 y / yazi 包装函数据此把终端切过去。
 	{ on = "Q", run = [ "enter", "quit" ], desc = "进入光标处目录并退出（shell 会 cd 过去）" },
 
-	# o：用 nvim 打开光标处的文件或目录。
-	# 走不了 yazi 的「block 交接终端」（这个构建坏了，`shell --block` 和 opener 的
-	# block=true 都静默失败），所以改用和 Q 同一招：把目标路径写进
-	# $YAZI_OPEN_REQ，退出 yazi，由 fish 的 y 包装函数跑 nvim，退出后再回到 yazi。
-	# 包装函数见 ~/.config/fish/conf.d/__custom__.fish 里的 function y。
-	{ on = "o", run = "shell -- kitty nvim \"%h\"", desc = "用 nvim 打开光标处文件/目录（新 kitty 窗口）" },
+	# o：用 nvim 打开光标处的文件或目录（yazi 不退出）。
+	# 直接调 ~/.local/bin/nvim-open：已有 nvim 实例就 --remote 送过去并聚焦窗口，
+	# 没有实例就开一个新的 Ghostty 窗口（--class=com.glitch.ghostty.nvim-desktop）。
+	{ on = "o", run = "shell -- ~/.local/bin/nvim-open \"%h\"", desc = "用 nvim 打开光标处文件/目录（已有实例就复用，否则开新 Ghostty 窗口）" },
 
 	# duibi（多版本对拍）：i 标记「测试用例」，e 标记「待测的已编译版本」（可多个）。
 	# 只往 /tmp/duibi-marks.txt 追加一行 "i<TAB>路径" 或 "e<TAB>路径"。

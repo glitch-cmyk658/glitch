@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Nyxuri theme dispatcher (theme-sync.sh)
-# Keeps GTK, Qt, Kitty, and the desktop color scheme in step.
+# Keeps GTK, Qt, Kitty/Ghostty, and the desktop color scheme in step.
 # ==============================================================================
 
 set -uo pipefail
@@ -164,7 +164,7 @@ else
 fi
 
 # 6. Broadcast to GSettings / XDG Desktop Portal
-# Must run before kitty hot-reload: apps wait on this signal to switch dark/light.
+# Must run before terminal hot-reload: apps wait on this signal to switch dark/light.
 # gtk.css (M3 widget colors) is re-rendered by Noctalia itself after its palette
 # updates (~6s); we must NOT call config-reload/templates-apply here — doing so
 # races the palette update and renders with stale colors, and config-reload
@@ -199,9 +199,40 @@ for css_dir in "$HOME/.config/gtk-4.0" "$HOME/.config/gtk-3.0"; do
 done
 
 # 8. Hot-Reload Running Applications Live
-# Kitty terminal hot reload
+# Kitty terminal hot reload（后备；Ghostty 见下）
 if command -v pkill >/dev/null 2>&1; then
     pkill -SIGUSR1 -x kitty 2>/dev/null || true
+fi
+
+# Ghostty terminal hot reload（同 Noctalia 内置 ghostty 模板 reload.sh 的保守逻辑：
+# 1) 正在跑的 systemd 单元用 systemctl reload；
+# 2) 用 busctl --auto-start=no：只有 D-Bus 名 com.mitchellh.ghostty 已有 owner 时才
+#    调 Activate reload-config，且即使竞态也不会把 systemd 后台服务激活出来；
+# 3) 其余独立实例逐个 SIGUSR2（排除刚走主实例路径的 PID）。）
+ghostty_primary_pid=""
+if command -v systemctl >/dev/null 2>&1; then
+    if systemctl --user is-active --quiet app-com.mitchellh.ghostty.service 2>/dev/null &&
+        systemctl --user reload app-com.mitchellh.ghostty.service >/dev/null 2>&1; then
+        ghostty_primary_pid=$(systemctl --user show --property=MainPID --value app-com.mitchellh.ghostty.service 2>/dev/null || true)
+    fi
+fi
+if [ -z "$ghostty_primary_pid" ] && command -v busctl >/dev/null 2>&1; then
+    # --auto-start=no：即使 owner 恰好在两次调用之间退出，也不会经 D-Bus 把
+    # systemd 后台服务 app-com.mitchellh.ghostty.service 激活出来
+    candidate_pid=$(busctl --user --auto-start=no call org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus GetConnectionUnixProcessID s com.mitchellh.ghostty 2>/dev/null |
+        sed -nE 's/^u ([0-9]+)$/\1/p')
+    if [[ "$candidate_pid" =~ ^[1-9][0-9]*$ ]] &&
+        busctl --user --auto-start=no call com.mitchellh.ghostty /com/mitchellh/ghostty \
+            org.gtk.Actions Activate "sava{sv}" reload-config 0 0 >/dev/null 2>&1; then
+        ghostty_primary_pid="$candidate_pid"
+    fi
+fi
+if command -v pgrep >/dev/null 2>&1; then
+    for pid in $(pgrep -f '^([^ ]*/)?\.?ghostty(-wrapped)?( [^+]|$)' 2>/dev/null || true); do
+        [ "$pid" = "$ghostty_primary_pid" ] && continue
+        kill -SIGUSR2 "$pid" 2>/dev/null || true
+    done
 fi
 
 # Kvantum Qt theme synchronization (silent INI update only if theme directory exists)

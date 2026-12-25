@@ -37,34 +37,39 @@ layout {
 
 // 全局默认编辑器：vi/vim 系一律用 nvim（拷过来的 AppImage 那份，不是 pacman 的）
 // niri 启动的 GUI 程序继承这份环境；config.kdl 里的 environment 块会与本块合并。
-// 必须是完整路径 —— niri 的 PATH 是系统默认那串，不含 ~/bin。
-// 这里不能用 ~：niri 只对 spawn 的命令名开头展开 ~，environment 的值原样传给子进程。
-// 所以 PATH 这行保留家目录占位符，部署时由 Nyxuri 替换成实际 $HOME。
+// 必须绝对路径 —— niri 的 PATH 是系统默认那串，不含 ~/bin。
 environment {
     EDITOR "/usr/bin/nvim"
     VISUAL "/usr/bin/nvim"
-    // 让 niri spawn 的 kitty 先命中 ~/bin/kitty 这个外壳脚本（光标拖尾补丁版，
-    // 上游发版后它会自动让位给 /usr/bin/kitty）。niri 自带的 PATH 不含 ~/bin。
+    // niri 自带的 PATH 不含 ~/bin，所以把 ~/bin 加进 PATH：kitty 后备外壳
+    // (~/bin/kitty，光标拖尾补丁版) 和本地脚本都能被 spawn 命中；Ghostty 走 /usr/bin/ghostty。
     PATH "/home/user/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/cuda/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl"
 }
 
-// 终端：Mod+Return 开的 kitty 一上来就是「最大化」状态（铺满整栏），
+// 终端：Mod+Return 开的 Ghostty 一上来就是「最大化」状态（铺满整栏），
 //   但它是真正的 maximize，不是把栏宽写死成 100% —— 所以 `Mod+F`（maximize-column）
 //   能把窗口还原回 layout.kdl 的默认栏宽 50%，再按又回到 100%。
 //   （2026-12-07 之前用的是 `default-column-width { proportion 1.0 }`，那条会让
 //   栏宽天生就是 100%，Mod+F 放大/还原都没变化，看起来像失灵，已改成 open-maximized。）
 //   想要别的宽度：`Mod+Space` 循环 33/50/66%，或用 Mod+Minus / Mod+Equal 微调。
-//   scratchpad 那只 kitty 走 --app-id scratchpad，不受这条规则影响。
+//   scratchpad 那只走 --class=com.glitch.ghostty.scratchpad，不受这条规则影响。
+//   Ghostty 默认 app-id 是 com.mitchellh.ghostty（class 设置项）。
+window-rule {
+    match app-id=r"^com\.mitchellh\.ghostty$"
+    open-maximized true
+}
+
+// kitty 保留作后备（~/bin/kitty → 光标拖尾补丁构建），窗口规则继续留着。
 window-rule {
     match app-id=r"^kitty$"
     open-maximized true
 }
 
-// nvim-open 从文件管理器/桌面新开的 kitty 窗口（app-id nvim-desktop）：
-// 跟普通 kitty 一样最大化。已有 nvim 实例时 nvim-open 不会开新窗口，而是把文件
-// 送到 $XDG_RUNTIME_DIR/nvim-glitch.sock 并把原 kitty 窗口拉回焦点。
+// nvim-open 从文件管理器/桌面新开的终端窗口（app-id nvim-desktop，ghostty 或 kitty）：
+// 跟普通终端一样最大化。已有 nvim 实例时 nvim-open 不会开新窗口，而是把文件
+// 送到 $XDG_RUNTIME_DIR/nvim-glitch.sock 并把原窗口拉回焦点。
 window-rule {
-    match app-id=r"^nvim-desktop$"
+    match app-id=r"^(nvim-desktop|com\.glitch\.ghostty\.nvim-desktop)$"
     open-maximized true
 }
 
@@ -79,10 +84,10 @@ window-rule {
     default-floating-position x=24 y=24 relative-to="bottom-right"
 }
 
-// NoteE 随手记浮窗（notee quick）：用 kitty 包一层当前终端流程；退出 nvim
+// NoteE 随手记浮窗（notee quick）：用 ghostty 包一层当前终端流程；退出 nvim
 // （:wq / :q）后同一窗口里弹合集选择；Esc 跳过、草稿保留。
 window-rule {
-    match app-id=r"^notee-quick$"
+    match app-id=r"^(notee-quick|com\.glitch\.ghostty\.notee-quick)$"
     open-floating true
     default-column-width { proportion 0.38; }
     default-window-height { proportion 0.40; }
@@ -90,7 +95,7 @@ window-rule {
 
 // NoteE TUI（notee tui）。
 window-rule {
-    match app-id=r"^notee-tui$"
+    match app-id=r"^(notee-tui|com\.glitch\.ghostty\.notee-tui)$"
     open-maximized true
 }
 
@@ -100,27 +105,31 @@ window-rule {
 //   （niri-config 源码里是 retain(!conflicts_with) + extend）。本文件在 config.kdl 里最后 include，
 //   所以这里写的会赢。⚠️ 同一个 binds { } 块里重复才是硬错误，会让整份配置加载失败。
 binds {
-    Mod+Shift+V { spawn "~/bin/record-toggle"; }
+    // 终端切换：默认终端换成 Ghostty（覆盖 binds.kdl 的 kitty）；kitty 仍保留可手动启动。
+    Mod+Return { spawn "ghostty"; }
+    Mod+Grave { spawn "~/.config/niri/scripts/niri-scratch-toggle.sh" "ghostty"; }
+
+    Mod+Shift+V { spawn "sh" "-c" "/home/user/bin/record-toggle"; }
 
     Mod+E { spawn "bennu"; }
 
     // 壁纸选择器改用带「添加壁纸」的自定义版；该文件和 wallpaper_picker__custom__
     // 都含 __custom__，Nyxuri 更新时会原样保留。
-    Mod+W repeat=false { spawn "~/.config/noctalia/tools/wallpaper-picker__custom__.py"; }
+    Mod+W repeat=false { spawn "/home/user/.config/noctalia/tools/wallpaper-picker__custom__.py"; }
 
     // 截图改用 Babry 0.6.3（覆盖 binds.kdl 的 niri 原生 screenshot）。
-    // 用 ~ 写路径（niri spawn 会展开开头的 ~）；niri 的 PATH 环境不含 ~/.local/bin。
+    // 用绝对路径：niri 的 PATH 环境不含 ~/.local/bin。
     // 原 niri 窗口截图 Alt+Print 保留作后备；Babry 需编辑时用 --screen / --edit。
-    Mod+Shift+S { spawn "~/.local/bin/babry"; }
-    Print       { spawn "~/.local/bin/babry"; }
-    Ctrl+Print  { spawn "~/.local/bin/babry" "--screen"; }
+    Mod+Shift+S { spawn "/home/user/.local/bin/babry"; }
+    Print       { spawn "/home/user/.local/bin/babry"; }
+    Ctrl+Print  { spawn "/home/user/.local/bin/babry" "--screen"; }
 
     // NoteE：Mod+Alt+N 随手记浮窗（写完选工作区再选合集）；
     // Mod+Alt+T 打开 TUI，进入工作区后退出会在该工作区目录留一个 shell。
     Mod+Alt+N repeat=false hotkey-overlay-title="NoteE 随手记" {
-        spawn "kitty" "--class" "notee-quick" "--title" "NoteE · 随手记" "-e" "/home/user/.local/bin/notee" "quick"
+        spawn "ghostty" "--gtk-single-instance=false" "--class=com.glitch.ghostty.notee-quick" "--title=NoteE · 随手记" "-e" "/home/user/.local/bin/notee" "quick"
     }
     Mod+Alt+T repeat=false hotkey-overlay-title="NoteE" {
-        spawn "kitty" "--class" "notee-tui" "--title" "NoteE" "-e" "/home/user/bin/notee-tui"
+        spawn "ghostty" "--gtk-single-instance=false" "--class=com.glitch.ghostty.notee-tui" "--title=NoteE" "-e" "/home/user/bin/notee-tui"
     }
 }

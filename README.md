@@ -38,11 +38,11 @@
 
 - **Wallpaper Picker** (`Super+W`) — static + live, search and categories.
 - **Color Sync** — Noctalia V5 extracts palettes from wallpaper; `mpvpaper` + `ffmpeg` for video frames.
-- **Light/Dark Sync** — GTK 3/4, XDG portal, Kitty, and browsers switch together.
+- **Light/Dark Sync** — GTK 3/4, XDG portal, Ghostty/Kitty, and browsers switch together.
 - **Eye Care** (`Super+N`) — warmer color temperature, no blur, opaque windows.
-- **Scratchpad** (`Super+~`) — persistent Kitty floating terminal.
+- **Scratchpad** (`Super+~`) — persistent Ghostty floating terminal (tmux-backed).
 - **Orbit Launcher** (`Super+A` / `Super+MouseForward`) — vector radial; apps, tools, links, AI/search dial (TOML-configurable).
-- **Shell & Terminal** — Fish aliases for proxy/cache, Kitty cursor trails, Windows-familiar shortcuts (smart Ctrl+C/Ctrl+V, right-click paste, selection without overriding clipboard).
+- **Shell & Terminal** — Fish aliases for proxy/cache, Ghostty terminal (Kitty kept as fallback), Windows-familiar shortcuts (smart Ctrl+C/Ctrl+V, right-click paste, selection without overriding clipboard).
 - **NyxMellow** — dynamic fcitx5 skin: mellow geometry + Noctalia Material You palette.
 - **Presets** — per-app flavor variants (e.g. kitty transparent); switch with one command, save your setup as a private preset, or edit it in `$EDITOR`.
 
@@ -103,7 +103,8 @@ Nyxuri
     │   └── scripts/            # glue scripts & action gateways
     ├── noctalia/               # shell + theme sync & companion tools (Orbit, wallpaper picker)
     ├── xdg-desktop-portal/     # portal routing (Settings / screencast)
-    ├── kitty/                  # terminal
+    ├── ghostty/                # terminal (default)
+    ├── kitty/                  # terminal (fallback)
     ├── fish/                   # aliases + functions
     ├── fastfetch/              # system info
     ├── zed/                    # editor

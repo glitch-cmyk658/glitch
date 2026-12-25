@@ -60,5 +60,5 @@ function keymaps --description '跳转到快捷键文档（customized/inherent �
     echo $file
 end
 
-complete -c keymaps -f -n 'test (count (commandline -opc)) -eq 1' -a 'customized inherent kitty niri shell tui'
+complete -c keymaps -f -n 'test (count (commandline -opc)) -eq 1' -a 'customized inherent ghostty kitty niri shell tui'
 complete -c keymaps -f -n 'test (count (commandline -opc)) -gt 1'

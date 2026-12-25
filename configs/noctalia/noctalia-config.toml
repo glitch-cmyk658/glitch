@@ -111,7 +111,7 @@ smart_auto_hide = false
 # 顺序即 Dock 里的显示顺序；没有固定项时 Dock 只剩运行中的窗口，宽度只有 ~92px，
 # 自动隐藏的唤醒热区也跟着只有这么宽，很难戳中。
 pinned = [
-    "kitty",
+    "com.mitchellh.ghostty",
     "wechat",
     "helium",
     "org.kde.plasma-systemmonitor",
@@ -242,7 +242,7 @@ source = "wallpaper"
 wallpaper_scheme = "m3-content"
 
 [theme.templates]
-builtin_ids = ["kitty", "qt", "starship"]
+builtin_ids = ["kitty", "ghostty", "qt", "starship"]
 community_ids = []
 
 # NyxMellow 动态 fcitx5 皮肤（mellow 形状 + Material You 自动取色）

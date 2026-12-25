@@ -58,11 +58,11 @@ url = "https://claude.ai/new?q={query}"
 # 星环应用菜单项目 (4 颗主星环胶囊，支持 1~4 快捷键秒启)
 # -----------------------------------------------------------------------------
 [[items]]
-id = "kitty"
-name = "Kitty"
+id = "ghostty"
+name = "Ghostty"
 desc = "Terminal"
 icon = "󰞷"
-cmd = "kitty"
+cmd = "ghostty"
 shortcut = "1"
 color_key = "secondary"
 

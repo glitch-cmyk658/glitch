@@ -50,7 +50,7 @@ cd ~/Nyxuri && ./install.sh
 
 ### Dock 与图标着色
 
-- Dock 固定在屏幕边缘自动隐藏：`auto_hide = true`、`margin_edge = 0`、`radius = 20`、`show_dots = true`、`smart_auto_hide = false`；`pinned` 顺序为 `kitty`、`wechat`、`helium`、`org.kde.plasma-systemmonitor`、`Clash Verge`、`qq`、`zettlr`。
+- Dock 固定在屏幕边缘自动隐藏：`auto_hide = true`、`margin_edge = 0`、`radius = 20`、`show_dots = true`、`smart_auto_hide = false`；`pinned` 顺序为 `com.mitchellh.ghostty`、`wechat`、`helium`、`org.kde.plasma-systemmonitor`、`Clash Verge`、`qq`、`zettlr`。
 - `zz-gamut-look__custom__.toml` 里：`[dock] colorize_icons = false`、`[shell.launcher] colorize_icons = false`，Dock 与启动器都保留应用原色图标；`extras/noctalia/settings.toml` 里窗口切换器有 `colorize_icons = true`。
 - 壁纸切换过渡用 Noctalia 原生 `disc` 圆形扩张，时长 `900ms`。
 - 桌面组件当前启用一个 `audio_visualizer`（64 bands，`primary`/`secondary` 配色、镜像、空闲时也显示）；旧的 `fancy_audio_visualizer` 条目只是保留在配置里，未排在 `widget_order` 中。
@@ -67,7 +67,8 @@ cd ~/Nyxuri && ./install.sh
   - `glitch_tmux` → `~/.config/tmux/themes/noctalia.conf`，渲染后让运行中的 tmux 重载
   - `glitch_nvim` → `~/.cache/nyxuri/glitch-palette.lua`，nvim 的 `lua/glitch` 文件监视自动重涂
   - `glitch_yazi` → `~/.config/yazi/theme.toml`（重开 yazi 生效）
-  - `glitch_kitty` → `~/.config/kitty/themes/glitch.conf`（光标拖尾颜色；`kitty.conf` 里 `include themes/noctalia.conf` + `include themes/glitch.conf`）
+  - Noctalia 内置 `ghostty` 模板 → `~/.config/ghostty/themes/noctalia`（由 `builtin_ids` 启用，`apply.sh` 会维护配置里的 `theme = noctalia` 并热重载）
+  - `glitch_kitty` → `~/.config/kitty/themes/glitch.conf`（kitty 后备用的光标拖尾颜色；`kitty.conf` 里 `include themes/noctalia.conf` + `include themes/glitch.conf`）
   - `nyxmellow_theme` / `nyxmellow_panel` / `nyxmellow_highlight` → fcitx5 皮肤（见下文「当前未安装」）
 - Hooks：`wallpaper_changed` 调用 `wallpaper-hook.sh`（视频壁纸抽帧取色，并在 `$HOME/bin/greeter-bg` 存在时更新登录界面背景）；`theme_mode_changed` 调用 `nyxuri theme sync`。
 - 插件设置：`noctalia/mpvpaper` 的 `mpv_options` 追加了 `--hwdec=auto-safe`，选择器浮动，视频壁纸目录 `~/Pictures/Wallpapers/video`。
@@ -134,19 +135,19 @@ cd ~/Nyxuri && ./install.sh
 - **`Mod+Shift+S` / `Print`** 用 Babry 截图；`Ctrl+Print` 整屏；原有 niri 原生 `Alt+Print` 窗口截图保留作后备。
 - **`Alt+E`** 划词翻译：选中文字后按，在指针下方弹出译文浮窗；`Alt+Shift+E` 翻译普通剪贴板（给不写 PRIMARY 选区的软件用）。
 - **`Alt+T` / `Alt+Shift+T`** 全屏 / 框选翻译：OCR 后复用同一个译文浮窗。
-- **`Mod+Alt+N`** NoteE 随手记浮窗（`kitty --class notee-quick -e notee quick --root ~/notes`，写完退出 nvim 后同一窗口弹出合集选择）；**`Mod+Alt+T`** 打开 NoteE TUI（`kitty --class notee-tui` 运行 `notee tui --root ~/notes`）。
-- 上游保留的入口：`Mod+Tab` 概览、`Mod+Return` kitty、`Mod+R` 启动器、`Mod+A` / 鼠标侧键 Orbit 星环、`Mod+Grave` Scratchpad、`Mod+N` 护眼、`Mod+I` 设置、`Mod+V` 剪贴板、`Mod+Slash` 快捷键提示。
+- **`Mod+Alt+N`** NoteE 随手记浮窗（`ghostty --class=com.glitch.ghostty.notee-quick -e notee quick`，写完退出 nvim 后同一窗口弹出合集选择）；**`Mod+Alt+T`** 打开 NoteE TUI（`ghostty --class=com.glitch.ghostty.notee-tui` 运行 `notee-tui`）。
+- 上游保留的入口：`Mod+Tab` 概览、`Mod+Return` Ghostty、`Mod+R` 启动器、`Mod+A` / 鼠标侧键 Orbit 星环、`Mod+Grave` Ghostty Scratchpad、`Mod+N` 护眼、`Mod+I` 设置、`Mod+V` 剪贴板、`Mod+Slash` 快捷键提示。
 
 ### 窗口规则与其它
 
-- 普通 `kitty` 和 `nvim-desktop` 默认最大化（`open-maximized true`），`Mod+F` 可还原成 50% 栏宽。
+- 普通 `com.mitchellh.ghostty`、`com.glitch.ghostty.nvim-desktop`（以及后备 `kitty` / `nvim-desktop`）默认最大化（`open-maximized true`），`Mod+F` 可还原成 50% 栏宽；NoteE 浮窗类 `com.glitch.ghostty.notee-quick` 浮动、`com.glitch.ghostty.notee-tui` 最大化，Scratchpad 走 `com.glitch.ghostty.scratchpad`（`rules.kdl` 里与旧 `scratchpad` 共用浮动规则）。
 - KuroCat（AUR `kurocat-pet-bin`）浮动贴右下角（24, 24）、不抢焦点；`~/.config/kuro-cat-pet/settings.json` 里的 `scale` 控制猫的大小。
 - NoteE 随手记浮窗（`notee-quick`）和 `notee-tui` 最大化规则在 `__custom__.kdl`。
 - 概览背景暖黑遮罩 `#1b110d99`，阴影 `#140a0790`，tab/insert 指示用琥珀色（`__custom__.kdl`）。
 - `monitor.kdl` 为内置 `eDP-2`（Hybrid MUX 下；ASUS 天选 Air FA401UM）设置 1.7 缩放（2560×1600）。
 - `input__custom__.kdl`：关闭热角，键盘 numlock，触摸板 tap / 自然滚动 / `dwt` / `dwtp`，鼠标 `accel-speed -0.72`。
 - 启动项：`session-shell.sh`、`fcitx5 -d`、`toggle-eyecare.sh --sync`、`mpvpaper-autopause`；截图库存 `~/Pictures/Screenshots/`。
-- `nvim-open`（已收录到 `extras/bin/`）把文件送到运行中 nvim 的 `$XDG_RUNTIME_DIR/nvim-glitch.sock`，没有实例则开新的 `kitty --app-id nvim-desktop nvim`；对应桌面项在 `extras/applications/nvim-remote.desktop`。
+- `nvim-open`（已收录到 `extras/bin/`）把文件送到运行中 nvim 的 `$XDG_RUNTIME_DIR/nvim-glitch.sock`，没有实例则开新的 `ghostty --class=com.glitch.ghostty.nvim-desktop -e nvim`（没装 ghostty 才退回 kitty）；对应桌面项在 `extras/applications/nvim-remote.desktop`。
 
 ### 形态系统、护眼与焦点环
 
@@ -159,20 +160,29 @@ cd ~/Nyxuri && ./install.sh
 - `glitch-focus-accent`（`~/.local/bin/`，由 `glitch_glow` 模板的 `post_hook` 调用）：读取 `colors.kdl` 顶部的 `// glitch-focus-accent <primary> <background>` 标记，按主色相偏移 +12°、饱和度提到 0.75、根据背景明暗选亮度，重写 `focus-ring` 的 `active-color`。
 - `niri-brightness.sh`：先调 Noctalia 的 `brightness-up/down`；若失败且当前是内屏（eDP/LVDS/DSI 或识别不到但有 backlight），退回 `brightnessctl set 5%+/-`；外屏在 Noctalia 开启 `enable_ddcutil` 时不重复操作，否则才用 `ddcutil setvcp 10 ± 10`。当前 `[brightness] enable_ddcutil = false`。
 
-## kitty 终端
+## Ghostty 终端（默认，2026-12-25 从 kitty 迁移）
+
+- 用的系统原版 `ghostty`（1.4.0，extra 仓库；不再维护光标拖尾补丁构建——拖尾看久了会腻，2026-12-25 决定不启用）。
+- `configs/ghostty/config.ghostty`（Ghostty 1.4 优先读 `config.ghostty`，旧 `config` 先加载）：JetBrains Mono 12、CJK 回退 Noto Sans CJK SC；padding 5、`window-padding-balance true`、背景透明度 0.9、`window-decoration none` + `gtk-titlebar false`、`confirm-close-surface false`；`command = /usr/bin/fish`、`shell-integration-features = no-cursor`（保留 block 光标，不闪）；`theme = noctalia`；`copy-on-select = clipboard`、右键粘贴、中键 primary。
+- 快捷键：`Ctrl+C` 有选区复制/否则中断（`performable:` 前缀）；`Ctrl+V` 故意不绑——fish 里走 `smart_paste`（图片存 `~/.cache/ghostty-paste/` 贴路径，文本走 fish 粘贴），DSH TUI 自己读剪贴板（能直接附图片），nvim 里保留 visual-block，终端级文本粘贴仍是 `Ctrl+Shift+V`；`Ctrl+Backspace`/`Ctrl+Delete` 发 `^W`/`ESC d`；`Ctrl+Shift+A` = `select_all`（覆盖 scrollback，配合 `copy-on-select=clipboard` 自动复制；`Ctrl+A` 原样留给 fish/tmux）；`Alt+Shift+→/↓/Enter` 新分屏（右/下/自动）；`Ctrl+Alt+hjkl`（和方向键默认）切窗格；`Ctrl+Alt+Shift+hjkl` 调大小（Ghostty 1.4 没有 swap 窗格，替代 kitty 的 `move_window`）；`Ctrl+Shift+O/E` 分屏、`Ctrl+Shift+Enter` 缩放窗格；`Ctrl+Shift+,` 重载配置、`Ctrl+,` 打开配置；`Ctrl+Shift+F` 搜索、`Ctrl+Shift+↑/↓` 跳 prompt。
+- 配色/主题：Noctalia 内置 ghostty 模板（`builtin_ids` 含 `ghostty`）渲染 `themes/noctalia`，切明暗/换壁纸自动跟；`theme-sync.sh` 里加了保守的 Ghostty 热重载（systemd 单元 / 有 D-Bus owner 才 Activate / 独立实例 SIGUSR2）。
+- 已知差异：没有 `Ctrl+滚轮` 调字号（Ghostty 键位不支持滚轮）；没有窗格对调（用调大小代替）；拖尾不在配置里。
+
+## kitty 终端（后备）
+
+- kitty 仍装着，`~/bin/kitty` 包装脚本（系统 kitty 0.51.1 时走 `~/opt/kitty-cursor-trail` 拖尾构建）和 `configs/kitty/` 都保留作后备。
 
 - `kitty.conf` 基础：JetBrains Mono 12、窗口 padding 5、背景透明度 0.9、隐藏标题栏、`shell fish`、`cursor_trail 1`、`cursor_shape block`。
 - 智能粘贴：`Ctrl+V` 走 `~/bin/kitty-smart-paste`——剪贴板是 PNG 图片时保存到 `~/.cache/kitty-paste/` 并粘贴文件路径，否则粘贴文本（需要 kitty remote control + wl-clipboard）。
 - 快捷键：`Ctrl+C` 有选区复制/否则中断，右键粘贴，`Ctrl+Backspace`/`Ctrl+Delete` 按词删除，`Ctrl+Shift+A` 全选复制，`Ctrl+A` 原样发给终端（tmux 前缀/行首）；`Ctrl+Equal/Minus/0` 调字体；`Ctrl+滚轮` 调字体。
 - `__custom__.conf`：CJK 回退 Noto Sans CJK SC、不闪光标、`pixel_scroll yes`、`enabled_layouts splits`；`Alt+Shift+方向/Enter` 开新窗格，`Ctrl+Alt+方向/hjkl` 切换窗格，`Ctrl+Alt+Shift+hjkl` 交换窗格；`copy_on_select clipboard`；光标拖尾参数（`cursor_trail_decay 0.2 0.6` 等）。
-- `~/bin/kitty` 包装脚本：系统 kitty 是 0.51.1 时优先用本机 `~/opt/kitty-cursor-trail` 的光标拖尾构建，否则回退 `/usr/bin/kitty`（本地构建不在仓库里）。
 - 主题：`themes/noctalia.conf`（Noctalia 生成）和 `themes/glitch.conf`（光标拖尾主色）都被 `kitty.conf` include。
 
 ## fish
 
 - 代理函数 `proxy_on` / `proxy_off` / `proxy_status`：`all_proxy` 统一改用 mixed-port `7890` 的 HTTP 地址；`NO_PROXY`/`no_proxy` 排除 `deepseek.com` 等直连。
 - `eza` 别名 `ls/ll/la/lt` 并开启图标；`zoxide` 初始化；`EDITOR/VISUAL=nvim`；`MANPAGER='nvim +Man!'` 和 `MANWIDTH=999`；`~/bin` 加入 PATH；`y` 函数在退出 yazi 后停留在最后目录。
-- 额外脚本：`conf.d/cuda.fish`（`/opt/cuda/bin`、`CUDA_PATH/CUDA_HOME`）、`conf.d/ls-colors.fish`（去掉刺眼目录底色）、`conf.d/welcome.fish` + `~/bin/welcome`（kitty 启动欢迎卡片，只显示一次且仅 `xterm-kitty`）。
+- 额外脚本：`conf.d/cuda.fish`（`/opt/cuda/bin`、`CUDA_PATH/CUDA_HOME`）、`conf.d/ls-colors.fish`（去掉刺眼目录底色）、`conf.d/welcome.fish` + `~/bin/welcome`（终端启动欢迎卡片，只显示一次且仅 `xterm-kitty` / `xterm-ghostty`；Ghostty 用 `GHOSTTY_SURFACE_ID` 记一次）、`functions/smart_paste.fish`（Ctrl+V 智能粘贴，fish_user_key_bindings 绑定）。
 - fisher 插件列表在 `fish_plugins`（autopair、fzf.fish）；自定义函数 `keymaps`（跳转快捷键文档）、`proj`（进 `~/Projects/program-files`）、`sessions`（调用 `~/bin/dsh-sessions`）。
 
 ## extras 里有什么
@@ -210,7 +220,7 @@ cd ~/Nyxuri && ./install.sh
 - **NyxMellow（fcitx5 动态皮肤）**：功能和素材都还在（`assets/fcitx5/nyxmellow/`、`nyxuri fcitx`），`noctalia-config.toml` 里也注册了 `nyxmellow_*` 模板；但当前机器还没有部署皮肤目录和 `classicui.conf`，所以实际用的是 fcitx5 默认候选框，而且 Noctalia 渲染模板时会报找不到 `~/.local/share/fcitx5/themes/nyxmellow/templates/*` 的警告。运行 `nyxuri fcitx install` 会释放素材并设置 `classicui.conf`（`Theme`/`DarkTheme=nyxmellow`），再触发渲染；`nyxuri fcitx uninstall` 可还原。当前 fcitx5 profile 用的是 `pinyin`，Rime Ice 未配置（`nyxuri fcitx status` 的 Rime 警告与皮肤本身无关）。
 - **Noctalia Greeter / SDDM 登录界面**：`nyxuri greeter` 未安装；`~/bin/greeter-bg`、`~/bin/greeter-theme` 和 `/usr/share/sddm/themes/cachyos-greeter` 是另外的 SDDM 主题脚本/主题（需要 `~/bin/cachyos-look` 等），未收进本仓库；`wallpaper-hook.sh` 在 `greeter-bg` 不存在时会静默跳过。
 - `~/.config/nvim`：单独维护在 [glitch-cmyk658/-LazyVim-](https://github.com/glitch-cmyk658/-LazyVim-)，包含 `lua/glitch/`、`:Glitch`、`nvim-glitch.sock`、`~/.cache/nyxuri/glitch-palette.lua` 读取等；本仓库只收录了桌面侧的 `nvim-open` 和 desktop entry。
-- 壁纸图片/视频文件；KuroCat 的 `~/.config/kuro-cat-pet/settings.json`；本地 kitty 构建 `~/opt/kitty-cursor-trail`；`~/.config/fish/fish_variables`（通用变量/潜在隐私）；`~/.config/fish/functions` 里 fisher 自动生成的大量函数；各种 `.bak-*`、`__pycache__`、日志缓存。
+- 壁纸图片/视频文件；KuroCat 的 `~/.config/kuro-cat-pet/settings.json`；本地 kitty 后备构建 `~/opt/kitty-cursor-trail`；`~/.config/fish/fish_variables`（通用变量/潜在隐私）；`~/.config/fish/functions` 里 fisher 自动生成的大量函数；各种 `.bak-*`、`__pycache__`、日志缓存。
 - 系统依赖（不在仓库）：`paru`、`wf-recorder`、`wl-clipboard`、`wlsunset`、`brightnessctl`、`ffmpeg`、`imagemagick`、`yazi`、`tmux`、`babry`、`bennu`、`kurocat-pet-bin`、`fisher` 等。
 
 ## 和上游的关系

@@ -138,7 +138,7 @@ function nyxhelp --description "Nyxuri Cheatsheet速查手册"
             return
         case keys bind keybindings
             set_color -o magenta; echo "  Niri 桌面核心快捷键"; set_color normal
-            set_color -o blue; echo -n "    Mod + Return             "; set_color green; echo "-> 启动 Kitty 终端"; set_color normal
+            set_color -o blue; echo -n "    Mod + Return             "; set_color green; echo "-> 启动 Ghostty 终端"; set_color normal
             set_color -o blue; echo -n "    Mod + R / Mod + E        "; set_color green; echo "-> 启动 Noctalia Launcher / Nautilus"; set_color normal
             set_color -o blue; echo -n "    Mod + Q / Mod+Shift+Q    "; set_color green; echo "-> 关闭当前窗口 / 退出桌面会话"; set_color normal
             set_color -o blue; echo -n "    Mod + Tab                "; set_color green; echo "-> 切换工作区概览 (Overview)"; set_color normal
@@ -148,7 +148,7 @@ function nyxhelp --description "Nyxuri Cheatsheet速查手册"
             set_color -o blue; echo -n "    Mod + F / Shift+F        "; set_color green; echo "-> 最大化列宽 / 全屏窗口"; set_color normal
             set_color -o blue; echo -n "    Mod + W / Ctrl+W         "; set_color green; echo "-> 壁纸选择器 (静态+动态) / 随机换壁纸"; set_color normal
             set_color -o blue; echo -n "    Mod + N                  "; set_color green; echo "-> 切换护眼暖色温模式"; set_color normal
-            set_color -o blue; echo -n "    Mod + ~                  "; set_color green; echo "-> 切换 Kitty Scratchpad 浮动终端"; set_color normal
+            set_color -o blue; echo -n "    Mod + ~                  "; set_color green; echo "-> 切换 Ghostty Scratchpad 浮动终端"; set_color normal
             set_color -o blue; echo -n "    Mod + A / Mod + 鼠标前侧键 "; set_color green; echo "-> 呼出 Orbit 矢量星环启动器"; set_color normal
             set_color -o blue; echo -n "    Alt + E                  "; set_color green; echo "-> 划词翻译 (在指针下方弹出译文浮窗)"; set_color normal
             set_color -o blue; echo -n "    Alt + T / Alt+Shift+T    "; set_color green; echo "-> 全屏翻译 / 框选翻译 (截图 OCR 后弹出译文)"; set_color normal
@@ -218,10 +218,11 @@ if status is-interactive
     function fish_user_key_bindings
         # 绑定 Tab 键
         bind \t custom_tab_complete
-        # Ctrl+V 粘贴系统剪贴板（fzf.fish 默认把 Ctrl+V 占用为变量搜索，此处覆盖回粘贴；
-        # fish_user_key_bindings 在插件绑定之后执行，覆盖是时序保证的）
-        bind \cv fish_clipboard_paste
-        bind -M insert \cv fish_clipboard_paste
+        # Ctrl+V 智能粘贴（fzf.fish 默认把 Ctrl+V 占用为变量搜索，此处覆盖回粘贴；
+        # fish_user_key_bindings 在插件绑定之后执行，覆盖是时序保证的）：
+        # 图片→存 ~/.cache/ghostty-paste 并贴路径，文本→fish 自带粘贴。见 functions/smart_paste.fish
+        bind \cv smart_paste
+        bind -M insert \cv smart_paste
     end
 
     # Use starship prompt (Disable in pure TTY to avoid Nerd Font square boxes)
@@ -230,7 +231,7 @@ if status is-interactive
     end
 
     # Aliases
-    alias clear "printf '\033[2J\033[3J\033[1;1H'" # fix: kitty doesn't clear scrollback properly
+    alias clear "printf '\033[2J\033[3J\033[1;1H'" # fix: terminal doesn't clear scrollback properly
     alias celar "printf '\033[2J\033[3J\033[1;1H'"
     alias claer "printf '\033[2J\033[3J\033[1;1H'"
 

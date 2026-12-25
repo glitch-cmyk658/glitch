@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""welcome —— kitty 启动时的欢迎界面。
+"""welcome —— kitty / ghostty 启动时的欢迎界面。
 
 布局是 neofetch 那种：左边发行版 logo，右边系统信息，外面套一圈 noctalia 配色的卡片。
 
 用法：
     welcome            显示完整界面（窗口太小会自动降级）
-    welcome --once     每个 kitty 实例只显示一次（供 fish_greeting 调用）
+    welcome --once     每个终端 surface 只显示一次（供 fish_greeting 调用）
     welcome --help     查看帮助
 
 改句子 / 配色：直接改本文件顶部的常量。
@@ -144,7 +144,11 @@ ITALIC = ESC + "3m"
 
 # ── 终端 / 颜色 ─────────────────────────────────────────────────────────
 def _truecolor() -> bool:
-    return "truecolor" in os.environ.get("COLORTERM", "") or "kitty" in os.environ.get("TERM", "")
+    return (
+        "truecolor" in os.environ.get("COLORTERM", "")
+        or "kitty" in os.environ.get("TERM", "")
+        or "ghostty" in os.environ.get("TERM", "")
+    )
 
 
 def _to_256(rgb):
@@ -277,6 +281,20 @@ def shell_name() -> str:
 
 
 def term_name() -> str:
+    if os.environ.get("GHOSTTY_SURFACE_ID") or os.environ.get("TERM_PROGRAM") == "ghostty":
+        ver = os.environ.get("TERM_PROGRAM_VERSION", "")
+        if ver:
+            return "ghostty " + ver
+        try:
+            out = subprocess.run(
+                ["ghostty", "--version"], capture_output=True, text=True, timeout=1
+            ).stdout
+            parts = out.split()
+            if len(parts) >= 2 and parts[1][:1].isdigit():
+                return "ghostty " + parts[1]
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return "ghostty"
     if not os.environ.get("KITTY_WINDOW_ID"):
         return os.environ.get("TERM_PROGRAM") or os.environ.get("TERM", "—")
     try:
@@ -467,13 +485,18 @@ def greeting_text() -> str:
     return "%s，%s" % (word, user)
 
 
-# ── 每个 kitty 实例只显示一次 ──────────────────────────────────────────
+# ── 每个终端 surface 只显示一次 ────────────────────────────────────────
 def once_allowed() -> bool:
-    pid = os.environ.get("KITTY_PID")
-    if not pid:
-        return True
     base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
-    marker = os.path.join(base, ".kitty-welcome-%s-%s" % (os.getuid(), pid))
+    surface = os.environ.get("GHOSTTY_SURFACE_ID")
+    pid = os.environ.get("KITTY_PID")
+    if surface:
+        name = ".ghostty-welcome-%s-%s" % (os.getuid(), surface)
+    elif pid:
+        name = ".kitty-welcome-%s-%s" % (os.getuid(), pid)
+    else:
+        return True
+    marker = os.path.join(base, name)
     try:
         if os.path.exists(marker):
             return False
@@ -588,7 +611,7 @@ def render_full(cols: int, rows: int, big: bool = False) -> None:
       1. 大 logo（54×22） + 18 项完整信息  → 95 列 × 29 行
       2. 小 logo（24×11） + 18 项完整信息  → 65 列 × 25 行（niri 半屏 ≈74 列里的主力）
       3. 小 logo（24×11） + 11 项精简信息  → 59 列 × 18 行
-    --small 只保留第 3 档。这样 kitty 保持 niri 默认的半栏宽也能看到完整信息。
+    --small 只保留第 3 档。这样终端保持 niri 默认的半栏宽也能看到完整信息。
     """
     if big:
         tiers = ((CACHYOS, True), (CACHYOS_SMALL, True), (CACHYOS_SMALL, False))
@@ -692,7 +715,7 @@ def main() -> None:
         sys.stdout.write(
             "用法: welcome [--once] [--small]\n\n"
             "  welcome         显示欢迎界面（窗口够大就用大 logo + 18 项信息）\n"
-            "  welcome --once  每个 kitty 实例只显示一次（fish 启动时用）\n"
+            "  welcome --once  每个终端 surface 只显示一次（fish 启动时用）\n"
             "  welcome --small 强制小 logo 的紧凑版（57 列宽）\n\n"
             "布局：左边 CachyOS logo，右边系统信息。卡片宽度固定、贴左，不随窗口缩放\n"
             "改字段：info_rows() 里增减 (标签, 值)，wide 表见 info_rows(True)\n"

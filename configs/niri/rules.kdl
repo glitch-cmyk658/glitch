@@ -303,7 +303,7 @@ window-rule {
 // Scratchpad 终端 (Super+~ toggle)
 // ==========================================
 window-rule {
-    match app-id=r"^scratchpad$"
+    match app-id=r"^(scratchpad|com\.glitch\.ghostty\.scratchpad)$"
     open-floating true
 
     // ── 位置配置 ──

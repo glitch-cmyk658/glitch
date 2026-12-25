@@ -1,0 +1,85 @@
+# ==============================================================================
+# Ghostty 主配置（2026-12-25 从 kitty 迁移，glitch 本地配置）
+# ==============================================================================
+# 配色：Noctalia 内置 ghostty 模板渲染到 themes/noctalia，切换明暗/换壁纸自动跟。
+# 终端用系统原版 Ghostty（无光标拖尾；2026-12-25 决定不维护拖尾补丁构建）。
+# 改完热重载：Ctrl+Shift+,  或
+#   systemctl --user reload app-com.mitchellh.ghostty.service   （systemd 主实例在跑时）
+#   gdbus call --session --dest com.mitchellh.ghostty --object-path /com/mitchellh/ghostty \
+#         --method org.gtk.Actions.Activate reload-config '[]' '{}'  （D-Bus 主实例在跑时）
+#   独立实例（--class/-e 启动）用 kill -USR2 <pid>
+# ==============================================================================
+theme = noctalia
+
+# --- 字体 ---------------------------------------------------------------
+font-family = JetBrains Mono
+font-size = 12
+# CJK 统一走 Noto Sans CJK SC（避免简中落到日文字形，沿用 kitty 的 symbol_map）
+font-codepoint-map = U+4E00-U+9FFF,U+3400-U+4DBF=Noto Sans CJK SC
+
+# --- 窗口外观 -----------------------------------------------------------
+window-padding-x = 5
+window-padding-y = 5
+window-padding-balance = true
+background-opacity = 0.9
+# 对齐 kitty 的 hide_window_decorations yes：niri 下不要 GTK 标题栏/装饰
+window-decoration = none
+gtk-titlebar = false
+# 对齐 kitty confirm_os_window_close 0
+confirm-close-surface = false
+
+# --- Shell --------------------------------------------------------------
+# passwd 里登录 shell 是 bash；沿用 kitty 的 shell fish
+command = /usr/bin/fish
+# 对齐 kitty shell_integration no-cursor：其余集成功能保持默认
+shell-integration-features = no-cursor
+
+# --- 光标 ---------------------------------------------------------------
+cursor-style = block
+cursor-style-blink = false
+
+# --- 选择 / 剪贴板 / 鼠标 ------------------------------------------------
+# 对齐 kitty copy_on_select clipboard
+copy-on-select = clipboard
+# 对齐 kitty copy_and_clear_or_interrupt 的「复制后清选区」：否则鼠标选过字后 Ctrl+C
+# 会一直命中复制、再也发不出 ^C 中断（copy-on-select 触发的复制不受此项影响）
+selection-clear-on-copy = true
+# 对齐 kitty mouse_map right press ungrabbed paste_from_clipboard
+right-click-action = paste
+middle-click-action = primary-paste
+
+# --- 快捷键（从 kitty 映射）-----------------------------------------------
+# Ctrl+C：有选区就复制，没有选区照常发 ^C（对齐 kitty copy_and_clear_or_interrupt）
+keybind = performable:ctrl+c=copy_to_clipboard:mixed
+
+# Ctrl+V 不占用：交给程序本身 —— fish 里是智能粘贴（图片落盘贴路径/文本粘贴），
+# DSH TUI 自己读剪贴板（能直接附图片），nvim 里保留 visual-block。终端级文本粘贴
+# 仍是 Ghostty 默认的 Ctrl+Shift+V。
+# Windows 式删词（对齐 kitty send_text \x17 / \x1bd）
+keybind = ctrl+backspace=text:\x17
+keybind = ctrl+delete=text:\x1bd
+
+# Ctrl+Shift+A：全选（含 scrollback）并复制到剪贴板 —— Ghostty 的 select_all 覆盖
+# 整个 screen（scrollback + 当前屏），配合 copy-on-select = clipboard 会自动复制。
+# C-a 保持不绑，原样留给 fish 行首 / tmux 前缀。
+keybind = ctrl+shift+a=select_all
+
+# 字号：Ghostty 默认已绑 ctrl+= / ctrl++ / ctrl+- / ctrl+0
+
+# 分屏：Alt+Shift+方向 / Enter 自动方向（对齐 kitty 的 launch --location=...）
+keybind = alt+shift+right=new_split:right
+keybind = alt+shift+down=new_split:down
+keybind = alt+shift+enter=new_split:auto
+
+# 窗格跳焦点：Ctrl+Alt+方向是 Ghostty 默认，这里补 vim 手型 hjkl
+keybind = ctrl+alt+h=goto_split:left
+keybind = ctrl+alt+j=goto_split:down
+keybind = ctrl+alt+k=goto_split:up
+keybind = ctrl+alt+l=goto_split:right
+
+# kitty 的 Ctrl+Alt+Shift+hjkl 是 move_window（和邻居对调）；Ghostty 1.4 没有
+# 对调窗格的动作，同一手型改成调大小（每次 20px），和默认 Super+Ctrl+Shift+方向 等价。
+keybind = ctrl+alt+shift+h=resize_split:left,20
+keybind = ctrl+alt+shift+j=resize_split:down,20
+keybind = ctrl+alt+shift+k=resize_split:up,20
+keybind = ctrl+alt+shift+l=resize_split:right,20

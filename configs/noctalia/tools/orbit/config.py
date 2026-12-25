@@ -38,11 +38,11 @@ CONFIG_PATHS = [
 # ── Built-in Declarative Menu Tree ───────────────────────────────────────────
 DEFAULT_MENU_TREE = [
     {
-        "id": "kitty",
-        "name": "Kitty",
+        "id": "ghostty",
+        "name": "Ghostty",
         "desc": "Terminal",
         "icon": "󰞷",
-        "cmd": "kitty",
+        "cmd": "ghostty",
         "shortcut": "1",
         "color_key": "secondary",
     },

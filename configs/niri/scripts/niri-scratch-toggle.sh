@@ -1,11 +1,11 @@
 #!/bin/bash
 # Nyxuri multi-app scratchpad toggle
-# Controls floating scratchpad lifecycle for Kitty, Mission Center, Nautilus, and custom apps.
+# Controls floating scratchpad lifecycle for Ghostty/Kitty, Mission Center, Nautilus, and custom apps.
 
 # shellcheck disable=SC2317
 set -uo pipefail
 
-TARGET_APP="${1:-kitty}"
+TARGET_APP="${1:-ghostty}"
 
 # ── Serialization Lock ──────────────────────────────────────────────
 LOCK_NAME=$(printf '%s' "$TARGET_APP" | tr -c 'a-zA-Z0-9_' '_')
@@ -13,41 +13,66 @@ exec 9>"${XDG_RUNTIME_DIR:-/tmp}/nyxuri-${UID}-scratch-${LOCK_NAME}.lock"
 flock -n 9 || exit 0
 
 case "$TARGET_APP" in
-    kitty|terminal|Kitty|Terminal)
-        APP_ID="scratchpad"
+    kitty|ghostty|terminal|Kitty|Terminal|Ghostty)
         TMUX_SESSION="scratch"
+        # 默认用 Ghostty；显式传 kitty 时仍走旧的 kitty 后备。
+        TERM_BIN="ghostty"
+        case "$TARGET_APP" in
+            kitty|Kitty) TERM_BIN="kitty" ;;
+        esac
+        # Ghostty 的 class 必须带点（GTK GApplication ID 校验），niri 窗口规则同步匹配两者
+        if [ "$TERM_BIN" = "ghostty" ]; then
+            APP_ID="com.glitch.ghostty.scratchpad"
+            LEGACY_ID="scratchpad"
+        else
+            APP_ID="scratchpad"
+            LEGACY_ID=""
+        fi
 
         ACTIVE_WS=$(niri msg -j workspaces 2>/dev/null \
             | jq -r '(.[] | select(.is_focused == true) | .id) // (.[] | select(.is_active == true) | .id)' \
             | head -n1)
 
         read -r win_id win_ws < <(niri msg -j windows 2>/dev/null \
-            | jq -r --arg id "$APP_ID" \
-                '.[] | select(.app_id == $id) | "\(.id) \(.workspace_id)"' \
+            | jq -r --arg id "$APP_ID" --arg legacy "$LEGACY_ID" \
+                '.[] | select(.app_id == $id or ($legacy != "" and .app_id == $legacy)) | "\(.id) \(.workspace_id)"' \
             | head -n1)
 
-        spawn_kitty() {
-            if command -v tmux >/dev/null 2>&1; then
-                niri msg action spawn -- \
-                    kitty --app-id "$APP_ID" --title "Scratchpad" \
-                    tmux new-session -A -D -s "$TMUX_SESSION" \
-                    "fish -C 'function fish_greeting; end' -C 'set -g fish_history scratchpad'" \
-                    \; set-option status off \
-                    \; set-option mouse on \
-                    \; set-option history-limit 50000
+        spawn_scratch() {
+            local -a term_cmd
+            if [ "$TERM_BIN" = "kitty" ]; then
+                term_cmd=(kitty --app-id "$APP_ID" --title "Scratchpad")
             else
-                niri msg action spawn -- \
-                    kitty --app-id "$APP_ID" --title "Scratchpad"
+                term_cmd=(ghostty --gtk-single-instance=false --class="$APP_ID" --title=Scratchpad)
+            fi
+            if command -v tmux >/dev/null 2>&1; then
+                if [ "$TERM_BIN" = "kitty" ]; then
+                    niri msg action spawn -- "${term_cmd[@]}" \
+                        tmux new-session -A -D -s "$TMUX_SESSION" \
+                        "fish -C 'function fish_greeting; end' -C 'set -g fish_history scratchpad'" \
+                        \; set-option status off \
+                        \; set-option mouse on \
+                        \; set-option history-limit 50000
+                else
+                    niri msg action spawn -- "${term_cmd[@]}" \
+                        -e tmux new-session -A -D -s "$TMUX_SESSION" \
+                        "fish -C 'function fish_greeting; end' -C 'set -g fish_history scratchpad'" \
+                        \; set-option status off \
+                        \; set-option mouse on \
+                        \; set-option history-limit 50000
+                fi
+            else
+                niri msg action spawn -- "${term_cmd[@]}"
             fi
         }
 
         if [ -z "${win_id:-}" ]; then
-            spawn_kitty
+            spawn_scratch
         elif [ -n "$ACTIVE_WS" ] && [ -n "${win_ws:-}" ] && [ "$win_ws" != "$ACTIVE_WS" ]; then
             # Relocate from other workspace to current active workspace
             niri msg action close-window --id "$win_id"
             sleep 0.05
-            spawn_kitty
+            spawn_scratch
         else
             # On current workspace -> toggle off
             niri msg action close-window --id "$win_id"
@@ -112,12 +137,12 @@ case "$TARGET_APP" in
 
     clean|clean-cache.py|\~/.config/fish/clean-cache.py|"$HOME/.config/fish/clean-cache.py")
         # Older preserved Orbit menus still carry the former script path.
-        niri msg action spawn -- kitty --app-id "scratchpad" -e nyxuri clean
+        niri msg action spawn -- ghostty --gtk-single-instance=false --class=com.glitch.ghostty.scratchpad -e nyxuri clean
         ;;
 
     translate|translate-settings|Translate)
-        # Settings TUI in the floating scratchpad Kitty; the popup itself is Alt+E.
-        niri msg action spawn -- kitty --app-id "scratchpad" --title "Translate" \
+        # Settings TUI in the floating scratchpad terminal; the popup itself is Alt+E.
+        niri msg action spawn -- ghostty --gtk-single-instance=false --class=com.glitch.ghostty.scratchpad --title=Translate \
             -e "$HOME/.config/noctalia/tools/orbit-translate.py" --settings
         ;;
 

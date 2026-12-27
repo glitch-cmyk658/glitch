@@ -40,8 +40,10 @@ local function trim(value)
   if type(value) ~= "string" then
     return ""
   end
-  local out = value:match("^%s*(.-)%s*$")
-  return out or ""
+  -- 不用 "^%s*(.-)%s*$"：遇到超长输出（paru 进度条等）会回溯到耗尽 Luau CPU 预算
+  local out = value:gsub("^%s+", "")
+  out = out:gsub("%s+$", "")
+  return out
 end
 
 local function shellQuote(value)
@@ -60,7 +62,12 @@ local function splitLines(text)
 end
 
 local function firstLine(text)
-  for _, line in ipairs(splitLines(text)) do
+  if type(text) ~= "string" then
+    return nil
+  end
+  -- 错误信息只关心开头；限制扫描范围，避免超长 stderr 拖垮回调
+  local window = text:sub(1, 8192)
+  for line in (window .. "\n"):gmatch("([^\n]*)\n") do
     local t = trim(line)
     if t ~= "" then
       return t
@@ -71,18 +78,52 @@ end
 
 local function tailLines(text, maxLines, maxLen)
   local out = {}
-  for _, raw in ipairs(splitLines(text)) do
-    local line = tostring(raw):gsub("\r", "")
-    line = trim(line)
-    if line ~= "" then
-      if #line > maxLen then
-        line = line:sub(1, maxLen) .. "…"
-      end
-      table.insert(out, line)
-      if #out > maxLines then
-        table.remove(out, 1)
+  if type(text) ~= "string" or text == "" then
+    return out
+  end
+  -- 只从末尾取一小段，按字节倒着找行；避免整段 split/trim 耗尽 Luau CPU 预算。
+  -- \r 也当换行（进度条会把整段输出挤成一条超长行）。
+  local TAIL_BYTES = 16384
+  local tail = text
+  if #tail > TAIL_BYTES then
+    tail = tail:sub(-TAIL_BYTES)
+  end
+  local pos = #tail
+  while pos >= 1 and #out < maxLines do
+    while pos >= 1 do
+      local c = string.byte(tail, pos)
+      if c == 10 or c == 13 or c == 32 or c == 9 or c == 11 or c == 12 then
+        pos -= 1
+      else
+        break
       end
     end
+    if pos < 1 then
+      break
+    end
+    local endp = pos
+    while pos >= 1 do
+      local c = string.byte(tail, pos)
+      if c == 10 or c == 13 then
+        break
+      end
+      pos -= 1
+    end
+    local startp = pos + 1
+    while startp <= endp do
+      local c = string.byte(tail, startp)
+      if c == 32 or c == 9 then
+        startp += 1
+      else
+        break
+      end
+    end
+    local line = tail:sub(startp, endp)
+    if #line > maxLen then
+      line = line:sub(1, maxLen) .. "…"
+    end
+    table.insert(out, 1, line)
+    pos -= 1
   end
   return out
 end
@@ -450,15 +491,19 @@ end
 local function finishOp(res)
   local op = state.op
   local exitCode = tonumber(res.exitCode) or -1
+  -- 先落地结束状态再处理日志：日志解析万一再出错，也不会永远卡在“运行中”
+  op.running = false
+  op.exitCode = exitCode
+  op.timedOut = res.timedOut == true
+  op.finishedAt = os.date("%H:%M:%S")
+  op.log = {}
+  publish()
+
   local raw = (res.stdout or "") .. "\n" .. (res.stderr or "")
   local lines = tailLines(raw, 14, 280)
   if #lines == 0 then
     lines = { tr("op.exit_code", { code = tostring(exitCode) }) }
   end
-  op.running = false
-  op.exitCode = exitCode
-  op.timedOut = res.timedOut == true
-  op.finishedAt = os.date("%H:%M:%S")
   op.log = lines
   publish()
 

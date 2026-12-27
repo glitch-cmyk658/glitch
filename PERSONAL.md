@@ -99,8 +99,11 @@ cd ~/Nyxuri && ./install.sh
 - 自定义壁纸选择器 `configs/noctalia/tools/wallpaper-picker__custom__.py` + `wallpaper_picker__custom__/`：
   - `Mod+W`（`niri/__custom__.kdl` 覆盖）和 Orbit 启动器的 `Wallpapers` 条目都指向自定义版。
   - 原版基础上加了工具栏 **Add** 按钮（快捷键 **Ctrl+I**）：可多选图片/视频，导入到 Noctalia 配置的壁纸目录；不覆盖同名文件，冲突自动加 `_1`、`_2` 后缀；上次选文件的目录记在 `~/.local/state/nyxuri/wallpaper-picker-add-dir`；导入后有 toast 提示并刷新缩略图、滚动定位到新壁纸。
+  - 内置特殊 Live 卡片 **Dragon 星空幕**（`dragon.py`，固定在 All/Live 第一位，带 Web 标记，仅本机装有启动器/脚本时显示；缩略图运行时从本机 `~/Projects/dragon-wallpaper/assets/space.png` 生成，不进公开仓库）：选中会清掉 mpvpaper 并启动 `~/bin/dragon-web-wallpaper` 的 layer-shell 网页壁纸；选任意静态图或视频会在底图/mpvpaper 就绪后再停掉网页壁纸层（SIGTERM 连带收 WebKit 子进程，避免闪一下）。壁纸后端操作由 `~/.local/state/nyxuri/wallpaper-mode.lock` 串行化；Dragon 以锁文件 flock 为准验活，PID 需匹配本机脚本绝对路径。
+  - 模式记在 `~/.local/state/nyxuri/wallpaper-mode`：`dragon`（默认；文件缺失也算 dragon）或 `off`；登录时由 `configs/niri/scripts/wallpaper-start.sh` 按它决定是否拉起 `~/bin/dragon-web-wallpaper`。`Mod+Ctrl+W` 随机壁纸由 `wallpaper-picker__custom__.py --random-wallpaper` 在锁内先清掉 mpvpaper 和 Dragon、记下 `off`，再 `noctalia msg wallpaper-random`（停不下来就中止，不会让随机壁纸被盖住）；`--dragon-off` 仍可单独手动停止动态壁纸层。
   - 基础目录里的 `wallpaper_picker/` 也同步了 importer、缩略图、toast 等改动；但 `Mod+W` 用的是 `__custom__` 那个独立副本。
-- 视频壁纸：由官方插件 `noctalia/mpvpaper` 接管（`settings.toml` 里已启用）；`wallpaper-hook.sh` 对视频用 `ffmpeg` 抽第 1 秒帧给 Noctalia 取色；`mpvpaper-autopause` 在 niri 活跃工作区有窗口时通过插件 IPC 暂停视频壁纸，工作区清空后恢复（事件流驱动，断线回退 0.5 秒轮询，每 30 秒重申状态；日志 `~/.cache/mpvpaper-autopause.log`）。
+- 视频壁纸：2026-12-26 起 `noctalia-config.toml` 的 `[plugins] enabled` 为空（停用官方 `noctalia/mpvpaper` 插件，避免和网页壁纸层抢层），选择器选中视频时后端直接写 assignments 并手动拉起/清理 `mpvpaper`；`wallpaper-hook.sh` 仍会给视频抽首帧给 Noctalia 取色。注意插件停用后视频选择只在本次会话生效，重新登录不会自动恢复播放（静态图和 Dragon 模式会跨登录保持）；`~/bin/mpvpaper-autopause` 仍保留但当前未启动。
+- 网页壁纸本体在独立项目 `~/Projects/dragon-wallpaper/web/wallpaper/`（容器、规则、验证、回退见其 README），启动器 `~/bin/dragon-web-wallpaper`；两者不在本公开仓库（底图素材版权仅限本机自用）。
 - `configs/noctalia/wallpaper-hook.sh` 末尾还会尝试执行 `$HOME/bin/greeter-bg --hook` 更新登录界面背景；这个脚本不在仓库里（见「当前未安装」）。
 
 ## 划词翻译（Orbit Translate）
@@ -146,7 +149,7 @@ cd ~/Nyxuri && ./install.sh
 - 概览背景暖黑遮罩 `#1b110d99`，阴影 `#140a0790`，tab/insert 指示用琥珀色（`__custom__.kdl`）。
 - `monitor.kdl` 为内置 `eDP-2`（Hybrid MUX 下；ASUS 天选 Air FA401UM）设置 1.7 缩放（2560×1600）。
 - `input__custom__.kdl`：关闭热角，键盘 numlock，触摸板 tap / 自然滚动 / `dwt` / `dwtp`，鼠标 `accel-speed -0.72`。
-- 启动项：`session-shell.sh`、`fcitx5 -d`、`toggle-eyecare.sh --sync`、`mpvpaper-autopause`；截图库存 `~/Pictures/Screenshots/`。
+- 启动项：`session-shell.sh`、`fcitx5 -d`、`toggle-eyecare.sh --sync`、`wallpaper-start.sh`（按 `wallpaper-mode` 启动网页壁纸或交给 Noctalia 静态壁纸）；截图库存 `~/Pictures/Screenshots/`。
 - `nvim-open`（已收录到 `extras/bin/`）把文件送到运行中 nvim 的 `$XDG_RUNTIME_DIR/nvim-glitch.sock`，没有实例则开新的 `ghostty --class=com.glitch.ghostty.nvim-desktop -e nvim`（没装 ghostty 才退回 kitty）；对应桌面项在 `extras/applications/nvim-remote.desktop`。
 
 ### 形态系统、护眼与焦点环

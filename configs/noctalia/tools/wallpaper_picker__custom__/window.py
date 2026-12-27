@@ -10,6 +10,7 @@ actually viewed (see scanner.py), not the library size.
 
 import math
 import os
+import subprocess
 import sys
 import threading
 import gi
@@ -462,8 +463,8 @@ class WallpaperPickerWindow(Gtk.Window):
 
         info = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         info.get_style_context().add_class("card-info")
-        if item.is_video:
-            live = Gtk.Label(label="Live")
+        if item.is_live:
+            live = Gtk.Label(label="Web" if item.is_dragon else "Live")
             live.get_style_context().add_class("live")
             info.pack_start(live, False, False, 0)
         title = Gtk.Label(label=item.title)
@@ -556,9 +557,9 @@ class WallpaperPickerWindow(Gtk.Window):
             return True
         cat = self.scanner.categories[self.active_cat_idx]
         if cat == "Static":
-            return not item.is_video
+            return not item.is_live
         if cat == "Live":
-            return item.is_video
+            return item.is_live
         return item.category == cat
 
     def _visible_children(self):
@@ -872,7 +873,24 @@ class WallpaperPickerWindow(Gtk.Window):
     # ── Apply ────────────────────────────────────────────────────────────────
     def select_and_apply(self, item):
         self.dismiss_window()
-        threading.Thread(target=apply_wallpaper, args=(item,), daemon=False).start()
+        threading.Thread(target=self._apply_in_background, args=(item,), daemon=False).start()
+
+    def _apply_in_background(self, item):
+        try:
+            ok = apply_wallpaper(item)
+        except Exception as e:
+            print(f"apply wallpaper error: {e}", file=sys.stderr)
+            ok = False
+        if not ok:
+            try:
+                subprocess.run(
+                    ["notify-send", "-u", "normal", "-a", "壁纸选择器",
+                     "壁纸切换失败", "没能完成切换，请重试"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=2, check=False,
+                )
+            except Exception:
+                pass
 
     # ── Thumbnail callback & lazy loading ─────────────────────────────────────
     def _on_scroll(self, adj):

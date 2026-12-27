@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 
 from tests.utils import TempEnv
 
-_SCRIPTS = Path(__file__).resolve().parent.parent / "configs" / "niri" / "scripts"
+_SCRIPTS = Path(__file__).resolve().parent.parent / "configs" / "noctalia" / "tools"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 

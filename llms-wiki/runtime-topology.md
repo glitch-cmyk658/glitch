@@ -13,14 +13,16 @@
   ├── 1. 启动阶段 (spawn-at-startup)
   │     ├── session-shell.sh   ───────► Shell 启动网关 (读取 state.json 的 active_shell 路由: Noctalia vs 自研 Shell)
   │     ├── fcitx5 -d          ───────► Fcitx5 输入法守护进程
-  │     └── toggle-eyecare.sh --sync ─► 同步护眼模式状态与色温
+  │     ├── toggle-eyecare.sh --sync ─► 同步护眼模式状态与色温
+  │     └── wallpaper-start.sh ───────► 按 Mod+W 模式恢复网页壁纸（dragon）或跳过（off）
   │
   ├── 2. 交互脚本层 (Keybindings 触发)
   │     ├── shell-action.sh    ───────► 统一动作网关 (9大动作: launcher/session/settings/clipboard/lock/wallpaper-random/wallpaper-picker/radial-launcher/translate)
   │     │     ├── launcher (Mod+R)       ───────► Noctalia 面板: noctalia msg panel-toggle launcher
   │     │     ├── radial-launcher (Mod+A) ──────► Orbit 星环: orbit-launcher.py (~/.config/noctalia/tools/)
   │     │     ├── translate (Alt+E)      ──────► 划词翻译: orbit-translate.py (~/.config/noctalia/tools/)
-  │     │     ├── wallpaper-picker (Mod+W) ─────► 壁纸选择器: wallpaper-picker.py (~/.config/noctalia/tools/)
+  │     │     ├── wallpaper-picker (Mod+W) ─────► 壁纸选择器: wallpaper-picker__custom__.py (~/.config/noctalia/tools/，含 Dragon 网页壁纸卡片)
+  │     │     ├── wallpaper-random (Mod+Ctrl+W) ► 先停 mpvpaper / Dragon 动态层，再 noctalia msg wallpaper-random
   │     │     └── session (Mod+X) / 等 ────────► 分发至 Shell IPC (noctalia msg / 未来自研 Shell)
   │     ├── Super + ~          ───────► niri-scratch-toggle.sh (Kitty 浮动终端切换)
   │     ├── Super + N          ───────► toggle-eyecare.sh (护眼色温与着色器切换)
@@ -55,6 +57,7 @@
 | **`fcitx5`** | 中文与多语言输入法框架 | `spawn-at-startup "fcitx5 -d"` | 守护进程常驻 |
 | **`xdg-desktop-portal`** | 桌面 Portal（文件、截图、色彩外观） | D-Bus 按需激活 / session 激活 | 由 `configs/xdg-desktop-portal/portals.conf` 分流路由 |
 | **`mpvpaper`** | 动态视频壁纸渲染器 | 壁纸选择器按需拉起 | 仅在选中动态壁纸时启动，换静态壁纸时终止 |
+| **`dragon-web-wallpaper`** | 网页版龙娘星空幕（GTK3+WebKitGTK layer-shell） | `wallpaper-start.sh` 或 Mod+W 选择器 | 按 `~/.local/state/nyxuri/wallpaper-mode` 持久化；有窗口时自动暂停 |
 
 ---
 

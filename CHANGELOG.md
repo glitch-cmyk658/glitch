@@ -8,6 +8,7 @@
 ## [Unreleased]
 
 ### Added
+- 壁纸选择器（Mod+W）新增「Dragon 星空幕」网页壁纸卡片，可与其他壁纸互相切换并记住选择
 - 新增划词翻译：`Alt+E` 在指针下方弹出译文浮窗，`Alt+Shift+E` 翻译剪贴板；星环 System Tools 新增 Translate 设置入口
 - 新增全屏/框选翻译：`Alt+T` 截图 OCR 翻译当前屏幕、`Alt+Shift+T` 框选后 OCR 翻译；新增通用 OCR 命令行 `extras/bin/ocr`（图片 + PDF，装到 `~/bin/ocr`）
 - 顶栏系统监控胶囊新增 GPU 温度（仅温度，保持紧凑）

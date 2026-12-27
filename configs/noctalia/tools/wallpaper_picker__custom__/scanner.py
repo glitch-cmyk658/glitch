@@ -24,12 +24,39 @@ from .config import (
     STATIC_EXTENSIONS, VIDEO_EXTENSIONS, ALL_SUPPORTED_EXTENSIONS,
     CACHE_DIR, get_wallpaper_search_roots
 )
+from . import dragon
 
 
 class WallpaperItem:
-    """Represents a single static or live wallpaper item."""
+    """Represents a single static or live wallpaper item (incl. the Dragon web wallpaper)."""
 
-    def __init__(self, path: str, category: str = "Wallpapers"):
+    def __init__(self, path: str, category: str = "Wallpapers", kind: str = "file"):
+        self.is_dragon = kind == "dragon"
+        if self.is_dragon:
+            self.path = path
+            self.filename = "dragon-space"
+            self.ext = ""
+            self.is_video = False
+            self.title = dragon.DRAGON_TITLE
+            self.category = category
+            self.search_key = (
+                f"{self.title}\ndragon dragon-wallpaper 星空幕 星空 网页 web 动态 壁纸"
+            ).lower()
+            self.mtime = 0.0
+            self.size = 0
+            try:
+                st = os.stat(dragon.DRAGON_THUMB_SOURCE)
+                src_sig = f"{dragon.DRAGON_THUMB_SOURCE}:{st.st_mtime}:{st.st_size}"
+            except OSError:
+                src_sig = f"{dragon.DRAGON_THUMB_SOURCE}:missing"
+            self.hash_id = hashlib.md5(
+                f"dragon-web-wallpaper:{src_sig}".encode("utf-8")
+            ).hexdigest()
+            self.thumb_path = os.path.join(CACHE_DIR, f"{self.hash_id}.jpg")
+            self.is_loading = False
+            return
+
+        self.is_dragon = False
         self.path = os.path.realpath(path)
         self.filename = os.path.basename(path)
         self.ext = os.path.splitext(self.filename)[1].lower()
@@ -52,6 +79,10 @@ class WallpaperItem:
         self.hash_id = hashlib.md5(raw_key).hexdigest()
         self.thumb_path = os.path.join(CACHE_DIR, f"{self.hash_id}.jpg")
         self.is_loading = False
+
+    @property
+    def is_live(self) -> bool:
+        return self.is_video or self.is_dragon
 
 
 class WallpaperScanner:
@@ -106,7 +137,13 @@ class WallpaperScanner:
 
         # Sort naturally by title
         discovered_items.sort(key=lambda x: x.title.lower())
-        self.items = discovered_items
+        # Special dynamic item pinned first: the Dragon web wallpaper layer (not a file on disk)
+        dragon_items = []
+        if dragon.available():
+            dragon_items.append(
+                WallpaperItem(dragon.DRAGON_ITEM_PATH, category="Live", kind="dragon")
+            )
+        self.items = dragon_items + discovered_items
 
         # Build categories list: primary tabs + actual custom user subfolders
         sorted_subfolders = sorted(list(custom_subfolders), key=lambda x: x.lower())
@@ -166,7 +203,10 @@ class WallpaperScanner:
     def _generate_thumbnail_worker(self, item: WallpaperItem):
         try:
             if not os.path.isfile(item.thumb_path):
-                if item.is_video:
+                if item.is_dragon:
+                    if os.path.isfile(dragon.DRAGON_THUMB_SOURCE):
+                        self._save_image_thumb(dragon.DRAGON_THUMB_SOURCE, item.thumb_path)
+                elif item.is_video:
                     tmp_thumb = f"{item.thumb_path}.tmp.{os.getpid()}.{uuid.uuid4().hex[:6]}.jpg"
                     cmd = [
                         "ffmpeg", "-y", "-ss", "00:00:01", "-i", item.path,
@@ -186,20 +226,7 @@ class WallpaperScanner:
                     elif os.path.isfile(tmp_thumb):
                         os.remove(tmp_thumb)
                 else:
-                    try:
-                        pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(item.path, 480, 270, True)
-                        # JPEG 不支持 alpha 通道（glycin 编码器会拒绝 Rgba8），
-                        # 带透明的图先合成到不透明黑底上再存
-                        if pix.get_has_alpha():
-                            flat = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8,
-                                                        pix.get_width(), pix.get_height())
-                            flat.fill(0x000000)
-                            pix.composite(flat, 0, 0, flat.get_width(), flat.get_height(),
-                                          0, 0, 1, 1, GdkPixbuf.InterpType.BILINEAR, 255)
-                            pix = flat
-                        pix.savev(item.thumb_path, "jpeg", ["quality"], ["85"])
-                    except Exception as e:
-                        print(f"Thumbnail generation error on {item.filename}: {e}", file=sys.stderr)
+                    self._save_image_thumb(item.path, item.thumb_path)
 
             if os.path.isfile(item.thumb_path):
                 GLib.idle_add(self._thumb_ready, item)
@@ -208,8 +235,27 @@ class WallpaperScanner:
         finally:
             item.is_loading = False
 
+    def _save_image_thumb(self, src_path: str, thumb_path: str):
+        """Render one JPEG thumbnail from an image (compacting alpha onto black)."""
+        try:
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(src_path, 480, 270, True)
+            # JPEG 不支持 alpha 通道（glycin 编码器会拒绝 Rgba8），
+            # 带透明的图先合成到不透明黑底上再存
+            if pix.get_has_alpha():
+                flat = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8,
+                                            pix.get_width(), pix.get_height())
+                flat.fill(0x000000)
+                pix.composite(flat, 0, 0, flat.get_width(), flat.get_height(),
+                              0, 0, 1, 1, GdkPixbuf.InterpType.BILINEAR, 255)
+                pix = flat
+            pix.savev(thumb_path, "jpeg", ["quality"], ["85"])
+        except Exception as e:
+            print(f"Thumbnail generation error on {os.path.basename(src_path)}: {e}", file=sys.stderr)
+
     def get_current_wallpaper(self) -> str:
-        """Query Noctalia IPC for the currently active wallpaper path."""
+        """Return the active wallpaper path (or the Dragon item path while its layer runs)."""
+        if dragon.is_running():
+            return dragon.DRAGON_ITEM_PATH
         try:
             res = subprocess.run(["noctalia", "msg", "wallpaper-get"], capture_output=True, text=True, timeout=0.3)
             wp = res.stdout.strip()

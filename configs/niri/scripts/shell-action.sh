@@ -53,10 +53,22 @@ case "$action" in
         exec noctalia msg session lock
         ;;
     wallpaper-random)
+        tools_dir="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/tools"
+        picker="$tools_dir/wallpaper-picker__custom__.py"
+        if [ -x "$picker" ]; then
+            exec "$picker" --random-wallpaper
+        elif [ -f "$picker" ]; then
+            exec python3 "$picker" --random-wallpaper
+        fi
         exec noctalia msg wallpaper-random
         ;;
     wallpaper-picker)
         tools_dir="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/tools"
+        if [ -x "$tools_dir/wallpaper-picker__custom__.py" ]; then
+            exec "$tools_dir/wallpaper-picker__custom__.py"
+        elif [ -f "$tools_dir/wallpaper-picker__custom__.py" ]; then
+            exec python3 "$tools_dir/wallpaper-picker__custom__.py"
+        fi
         if [ -x "$tools_dir/wallpaper-picker.py" ]; then
             exec "$tools_dir/wallpaper-picker.py"
         fi

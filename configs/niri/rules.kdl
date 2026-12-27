@@ -8,6 +8,7 @@ layer-rule {
     place-within-backdrop true
 }
 
+// Dragon 无缝壁纸版在 background 层时生效；交互版在 bottom 层时此规则被 niri 忽略（保留鼠标/键盘输入）
 layer-rule {
     match namespace="^dragon-web-wallpaper$"
     place-within-backdrop true

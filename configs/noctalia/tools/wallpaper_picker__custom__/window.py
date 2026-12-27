@@ -464,7 +464,11 @@ class WallpaperPickerWindow(Gtk.Window):
         info = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         info.get_style_context().add_class("card-info")
         if item.is_live:
-            live = Gtk.Label(label="Web" if item.is_dragon else "Live")
+            if item.is_dragon:
+                badge = "Web 交互" if getattr(item, "dragon_mode", "") == "dragon-interactive" else "Web"
+            else:
+                badge = "Live"
+            live = Gtk.Label(label=badge)
             live.get_style_context().add_class("live")
             info.pack_start(live, False, False, 0)
         title = Gtk.Label(label=item.title)

@@ -8,7 +8,7 @@
 ## [Unreleased]
 
 ### Added
-- 壁纸选择器（Mod+W）新增「Dragon 星空幕」网页壁纸卡片，可与其他壁纸互相切换并记住选择
+- 壁纸选择器（Mod+W）新增「Dragon 星空幕」网页壁纸，含无缝壁纸版与可交互版两款，可与其他壁纸互相切换并记住选择
 - 新增划词翻译：`Alt+E` 在指针下方弹出译文浮窗，`Alt+Shift+E` 翻译剪贴板；星环 System Tools 新增 Translate 设置入口
 - 新增全屏/框选翻译：`Alt+T` 截图 OCR 翻译当前屏幕、`Alt+Shift+T` 框选后 OCR 翻译；新增通用 OCR 命令行 `extras/bin/ocr`（图片 + PDF，装到 `~/bin/ocr`）
 - 顶栏系统监控胶囊新增 GPU 温度（仅温度，保持紧凑）
@@ -16,6 +16,9 @@
 ### Changed
 - Niri 默认改用 expressive 布局（圆角 16、间距 16），旧的 12px 版本保留为 compact
 - 顶栏胶囊边框与分组底色改用 `outline_variant` / `surface_container` 角色
+
+### Fixed
+- 修复触控板下拉/切换工作区时露出的底图仍是旧静态壁纸的问题：无缝版把网页层并入 backdrop，交互版同步 Noctalia 静态底图为星空幕底图
 
 ## [v3.1.0] - 2026-09-26
 

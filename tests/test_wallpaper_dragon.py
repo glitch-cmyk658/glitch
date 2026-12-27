@@ -208,7 +208,13 @@ class TestBackendDispatch(_DragonPathsMixin, unittest.TestCase):
         item = SimpleNamespace(is_dragon=True, is_video=False, path="dragon://", thumb_path="")
         with patch.object(backend, "apply_dragon_wallpaper", return_value=True) as fn:
             self.assertTrue(backend.apply_wallpaper(item))
-            fn.assert_called_once_with()
+            fn.assert_called_once_with("dragon")
+
+        item = SimpleNamespace(is_dragon=True, is_video=False, path="dragon://",
+                               thumb_path="", dragon_mode="dragon-interactive")
+        with patch.object(backend, "apply_dragon_wallpaper", return_value=True) as fn:
+            self.assertTrue(backend.apply_wallpaper(item))
+            fn.assert_called_once_with("dragon-interactive")
 
         item = SimpleNamespace(is_dragon=False, is_video=True, path="/tmp/v.mp4", thumb_path="/tmp/t.jpg")
         with patch.object(backend, "apply_dynamic_wallpaper", return_value=True) as fn:
@@ -229,34 +235,157 @@ class TestBackendDispatch(_DragonPathsMixin, unittest.TestCase):
             real_write(mode)
 
         with patch.object(dragon, "is_running", return_value=False), \
-             patch.object(dragon, "start", side_effect=lambda: events.append("start") or True) as start, \
+             patch.object(dragon, "start", side_effect=lambda **kw: events.append(("start", kw["layer"])) or True) as start, \
              patch.object(backend, "_clear_mpvpaper_state",
                           side_effect=lambda: events.append("clear") or True), \
+             patch.object(backend, "_sync_dragon_backdrop",
+                          side_effect=lambda: events.append("sync") or True), \
              patch.object(dragon, "write_mode", side_effect=record_write):
             self.assertTrue(backend.apply_dragon_wallpaper())
-        self.assertEqual(events, ["start", ("mode", "dragon"), "clear"])
-        start.assert_called_once_with()
+        self.assertEqual(events, [("start", "background"), ("mode", "dragon"), "clear", "sync"])
+        start.assert_called_once_with(layer="background")
         self.assertEqual(dragon.read_mode(), "dragon")
+
+    def test_apply_dragon_interactive_starts_bottom_layer(self):
+        events = []
+        real_write = dragon.write_mode
+
+        def record_write(mode):
+            events.append(("mode", mode))
+            real_write(mode)
+
+        with patch.object(dragon, "is_running", return_value=False), \
+             patch.object(dragon, "start",
+                          side_effect=lambda **kw: events.append(("start", kw["layer"])) or True) as start, \
+             patch.object(backend, "_clear_mpvpaper_state", return_value=True), \
+             patch.object(backend, "_sync_dragon_backdrop", return_value=True), \
+             patch.object(dragon, "write_mode", side_effect=record_write):
+            self.assertTrue(backend.apply_dragon_wallpaper("dragon-interactive"))
+        self.assertEqual(events, [("start", "bottom"), ("mode", "dragon-interactive")])
+        start.assert_called_once_with(layer="bottom")
+        self.assertEqual(dragon.read_mode(), "dragon-interactive")
+
+    def test_apply_dragon_switches_layer_by_restarting(self):
+        events = []
+        with patch.object(dragon, "is_running", side_effect=[True, False]), \
+             patch.object(dragon, "running_layer", return_value="bottom"), \
+             patch.object(dragon, "stop", side_effect=lambda: events.append("stop") or True), \
+             patch.object(dragon, "start",
+                          side_effect=lambda **kw: events.append(("start", kw["layer"])) or True), \
+             patch.object(backend, "_clear_mpvpaper_state", return_value=True), \
+             patch.object(backend, "_sync_dragon_backdrop", return_value=True), \
+             patch.object(dragon, "write_mode", side_effect=lambda m: events.append(("mode", m))):
+            self.assertTrue(backend.apply_dragon_wallpaper("dragon"))
+        self.assertEqual(events, ["stop", ("start", "background"), ("mode", "dragon")])
+
+    def test_apply_dragon_aborts_when_old_layer_cannot_stop(self):
+        with patch.object(dragon, "is_running", return_value=True), \
+             patch.object(dragon, "running_layer", return_value="background"), \
+             patch.object(dragon, "stop", return_value=False), \
+             patch.object(dragon, "start") as start, \
+             patch.object(dragon, "write_mode") as write_mode:
+            self.assertFalse(backend.apply_dragon_wallpaper("dragon-interactive"))
+        start.assert_not_called()
+        write_mode.assert_not_called()
 
     def test_apply_dragon_is_idempotent_when_already_running(self):
         dragon.write_mode("off")
         with patch.object(backend, "_clear_mpvpaper_state"), \
+             patch.object(backend, "_sync_dragon_backdrop", return_value=True) as sync, \
              patch.object(dragon, "is_running", return_value=True), \
+             patch.object(dragon, "running_layer", return_value="background"), \
              patch.object(dragon, "start") as start:
             self.assertTrue(backend.apply_dragon_wallpaper())
         start.assert_not_called()
+        sync.assert_called_once_with()
         self.assertEqual(dragon.read_mode(), "dragon")
 
     def test_apply_dragon_start_failure_leaves_mode_and_video_untouched(self):
         dragon.write_mode("off")
         with patch.object(dragon, "is_running", return_value=False), \
-             patch.object(dragon, "start", return_value=False), \
+             patch.object(dragon, "start", return_value=False) as start, \
              patch.object(dragon, "write_mode") as write_mode, \
-             patch.object(backend, "_clear_mpvpaper_state") as clear:
+             patch.object(backend, "_clear_mpvpaper_state") as clear, \
+             patch.object(backend, "_sync_dragon_backdrop") as sync:
             self.assertFalse(backend.apply_dragon_wallpaper())
+        start.assert_called_once_with(layer="background")
         write_mode.assert_not_called()
         clear.assert_not_called()
+        sync.assert_not_called()
         self.assertEqual(dragon.read_mode(), "off")
+
+    def _sync_env(self):
+        img = self.home / "space.png"
+        img.write_bytes(b"png")
+        return img
+
+    def test_sync_dragon_backdrop_skips_when_missing_image(self):
+        with patch.object(dragon, "DRAGON_BACKDROP_IMAGE", str(self.home / "missing.png")), \
+             patch.object(backend.subprocess, "run") as run:
+            self.assertTrue(backend._sync_dragon_backdrop())
+        run.assert_not_called()
+
+    def test_sync_dragon_backdrop_skips_when_already_matching(self):
+        img = self._sync_env()
+        calls = []
+
+        def fake_run(argv, **kw):
+            calls.append(argv)
+            return SimpleNamespace(returncode=0, stdout=f"{img}\n")
+
+        with patch.object(dragon, "DRAGON_BACKDROP_IMAGE", str(img)), \
+             patch.object(backend.subprocess, "run", side_effect=fake_run):
+            self.assertTrue(backend._sync_dragon_backdrop())
+        self.assertEqual(calls, [["noctalia", "msg", "wallpaper-get"]])
+
+    def test_sync_dragon_backdrop_sets_wallpaper_when_different(self):
+        img = self._sync_env()
+        calls = []
+
+        def fake_run(argv, **kw):
+            calls.append(argv)
+            if argv[2] == "wallpaper-get":
+                return SimpleNamespace(returncode=0, stdout="/tmp/ink-sun.png\n")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with patch.object(dragon, "DRAGON_BACKDROP_IMAGE", str(img)), \
+             patch.object(backend.subprocess, "run", side_effect=fake_run) as run_mock:
+            self.assertTrue(backend._sync_dragon_backdrop())
+        self.assertEqual(calls, [
+            ["noctalia", "msg", "wallpaper-get"],
+            ["noctalia", "msg", "wallpaper-set", str(img)],
+        ])
+        self.assertEqual(run_mock.call_args.kwargs.get("timeout"), 2)
+
+    def test_sync_dragon_backdrop_still_sets_when_get_fails(self):
+        img = self._sync_env()
+        calls = []
+
+        def fake_run(argv, **kw):
+            calls.append(argv)
+            if argv[2] == "wallpaper-get":
+                return SimpleNamespace(returncode=1, stdout="")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        with patch.object(dragon, "DRAGON_BACKDROP_IMAGE", str(img)), \
+             patch.object(backend.subprocess, "run", side_effect=fake_run):
+            self.assertTrue(backend._sync_dragon_backdrop())
+        self.assertEqual(calls[-1], ["noctalia", "msg", "wallpaper-set", str(img)])
+
+    def test_sync_dragon_backdrop_reports_failure(self):
+        img = self._sync_env()
+        with patch.object(dragon, "DRAGON_BACKDROP_IMAGE", str(img)), \
+             patch.object(backend.subprocess, "run",
+                          side_effect=lambda argv, **kw: SimpleNamespace(
+                              returncode=1 if argv[2] == "wallpaper-set" else 0, stdout="")):
+            self.assertFalse(backend._sync_dragon_backdrop())
+
+    def test_apply_dragon_succeeds_when_backdrop_sync_fails(self):
+        with patch.object(dragon, "is_running", return_value=True), \
+             patch.object(backend, "_clear_mpvpaper_state", return_value=True), \
+             patch.object(backend, "_sync_dragon_backdrop", return_value=False):
+            self.assertTrue(backend.apply_dragon_wallpaper())
+        self.assertEqual(dragon.read_mode(), "dragon")
 
     def test_apply_static_switches_noctalia_before_stopping_dragon(self):
         events = []
@@ -439,18 +568,29 @@ class TestScannerDragonItem(_TempEnvCase, unittest.TestCase):
         self.addCleanup(scn.executor.shutdown, wait=False)
         return scn, items
 
-    def test_dragon_item_is_pinned_first_live_and_searchable(self):
+    def test_dragon_items_are_pinned_first_live_and_searchable(self):
         scn, items = self._new_scanner()
-        self.assertEqual(len(items), 3)
-        first = items[0]
+        self.assertEqual(len(items), 4)
+        first, second = items[0], items[1]
         self.assertTrue(first.is_dragon)
         self.assertTrue(first.is_live)
         self.assertFalse(first.is_video)
         self.assertEqual(first.title, "Dragon 星空幕")
         self.assertEqual(first.path, dragon.DRAGON_ITEM_PATH)
         self.assertEqual(first.category, "Live")
+        self.assertEqual(first.dragon_mode, "dragon")
+        self.assertTrue(second.is_dragon)
+        self.assertTrue(second.is_live)
+        self.assertEqual(second.title, "Dragon 星空幕 · 交互")
+        self.assertEqual(second.path, dragon.DRAGON_INTERACTIVE_ITEM_PATH)
+        self.assertEqual(second.category, "Live")
+        self.assertEqual(second.dragon_mode, "dragon-interactive")
+        self.assertNotEqual(first.hash_id, second.hash_id)
         for kw in ("dragon", "星空幕", "web", "网页"):
             self.assertIn(kw, first.search_key)
+            self.assertIn(kw, second.search_key)
+        self.assertIn("交互", second.search_key)
+        self.assertIn("无缝", first.search_key)
         self.assertEqual(scn.categories, ["All", "Static", "Live"])
         self.assertNotIn(first, [i for i in items if not i.is_live])
 
@@ -462,8 +602,14 @@ class TestScannerDragonItem(_TempEnvCase, unittest.TestCase):
     def test_current_wallpaper_prefers_running_dragon_layer(self):
         scn, _ = self._new_scanner()
         with patch.object(scanner_mod.dragon, "is_running", return_value=True), \
+             patch.object(scanner_mod.dragon, "running_layer", return_value="background"), \
              patch.object(scanner_mod.subprocess, "run") as run_mock:
             self.assertEqual(scn.get_current_wallpaper(), dragon.DRAGON_ITEM_PATH)
+            run_mock.assert_not_called()
+        with patch.object(scanner_mod.dragon, "is_running", return_value=True), \
+             patch.object(scanner_mod.dragon, "running_layer", return_value="bottom"), \
+             patch.object(scanner_mod.subprocess, "run") as run_mock:
+            self.assertEqual(scn.get_current_wallpaper(), dragon.DRAGON_INTERACTIVE_ITEM_PATH)
             run_mock.assert_not_called()
         with patch.object(scanner_mod.dragon, "is_running", return_value=False), \
              patch.object(scanner_mod.subprocess, "run",
@@ -551,7 +697,7 @@ class TestWallpaperStartScript(_TempEnvCase, unittest.TestCase):
         self.bin_dir.mkdir()
         self.calls = self.home / "calls"
         launcher = self.bin_dir / "dragon-web-wallpaper"
-        launcher.write_text('#!/bin/sh\nprintf "launched\\n" >>"$CALLS"\n', encoding="utf-8")
+        launcher.write_text('#!/bin/sh\nprintf "launched:%s\\n" "$*" >>"$CALLS"\n', encoding="utf-8")
         launcher.chmod(0o755)
 
     def _set_mode(self, text):
@@ -576,13 +722,19 @@ class TestWallpaperStartScript(_TempEnvCase, unittest.TestCase):
     def test_missing_mode_file_defaults_to_dragon(self):
         proc = self._run()
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(self._calls(), ["launched"])
+        self.assertEqual(self._calls(), ["launched:--layer background"])
 
-    def test_mode_dragon_launches(self):
+    def test_mode_dragon_launches_background_layer(self):
         self._set_mode("dragon\n")
         proc = self._run()
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(self._calls(), ["launched"])
+        self.assertEqual(self._calls(), ["launched:--layer background"])
+
+    def test_mode_dragon_interactive_launches_bottom_layer(self):
+        self._set_mode("dragon-interactive\n")
+        proc = self._run()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self._calls(), ["launched:--layer bottom"])
 
     def test_mode_off_suppresses_launch_even_with_whitespace(self):
         self._set_mode("  off \n")
@@ -594,7 +746,7 @@ class TestWallpaperStartScript(_TempEnvCase, unittest.TestCase):
         self._set_mode("nonsense\n")
         proc = self._run()
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(self._calls(), ["launched"])
+        self.assertEqual(self._calls(), ["launched:--layer background"])
 
     def test_missing_launcher_exits_cleanly(self):
         (self.bin_dir / "dragon-web-wallpaper").unlink()

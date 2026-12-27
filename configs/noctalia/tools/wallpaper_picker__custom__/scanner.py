@@ -31,16 +31,28 @@ class WallpaperItem:
     """Represents a single static or live wallpaper item (incl. the Dragon web wallpaper)."""
 
     def __init__(self, path: str, category: str = "Wallpapers", kind: str = "file"):
-        self.is_dragon = kind == "dragon"
+        self.is_dragon = kind in ("dragon", "dragon-interactive")
         if self.is_dragon:
+            self.dragon_mode = (
+                dragon.MODE_DRAGON_INTERACTIVE
+                if kind == "dragon-interactive" else dragon.MODE_DRAGON
+            )
             self.path = path
-            self.filename = "dragon-space"
+            self.filename = (
+                "dragon-space-interactive"
+                if self.dragon_mode == dragon.MODE_DRAGON_INTERACTIVE
+                else "dragon-space"
+            )
             self.ext = ""
             self.is_video = False
-            self.title = dragon.DRAGON_TITLE
+            self.title = (
+                dragon.DRAGON_INTERACTIVE_TITLE
+                if self.dragon_mode == dragon.MODE_DRAGON_INTERACTIVE
+                else dragon.DRAGON_TITLE
+            )
             self.category = category
             self.search_key = (
-                f"{self.title}\ndragon dragon-wallpaper 星空幕 星空 网页 web 动态 壁纸"
+                f"{self.title}\ndragon dragon-wallpaper 星空幕 星空 网页 web 动态 壁纸 无缝 背景 交互 点击"
             ).lower()
             self.mtime = 0.0
             self.size = 0
@@ -50,13 +62,14 @@ class WallpaperItem:
             except OSError:
                 src_sig = f"{dragon.DRAGON_THUMB_SOURCE}:missing"
             self.hash_id = hashlib.md5(
-                f"dragon-web-wallpaper:{src_sig}".encode("utf-8")
+                f"dragon-web-wallpaper:{self.dragon_mode}:{src_sig}".encode("utf-8")
             ).hexdigest()
             self.thumb_path = os.path.join(CACHE_DIR, f"{self.hash_id}.jpg")
             self.is_loading = False
             return
 
         self.is_dragon = False
+        self.dragon_mode = ""
         self.path = os.path.realpath(path)
         self.filename = os.path.basename(path)
         self.ext = os.path.splitext(self.filename)[1].lower()
@@ -142,6 +155,13 @@ class WallpaperScanner:
         if dragon.available():
             dragon_items.append(
                 WallpaperItem(dragon.DRAGON_ITEM_PATH, category="Live", kind="dragon")
+            )
+            dragon_items.append(
+                WallpaperItem(
+                    dragon.DRAGON_INTERACTIVE_ITEM_PATH,
+                    category="Live",
+                    kind="dragon-interactive",
+                )
             )
         self.items = dragon_items + discovered_items
 
@@ -255,7 +275,10 @@ class WallpaperScanner:
     def get_current_wallpaper(self) -> str:
         """Return the active wallpaper path (or the Dragon item path while its layer runs)."""
         if dragon.is_running():
-            return dragon.DRAGON_ITEM_PATH
+            layer = dragon.running_layer()
+            return dragon.item_path_for_mode(
+                dragon.mode_for_layer(layer) if layer else dragon.MODE_DRAGON
+            )
         try:
             res = subprocess.run(["noctalia", "msg", "wallpaper-get"], capture_output=True, text=True, timeout=0.3)
             wp = res.stdout.strip()

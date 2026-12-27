@@ -66,6 +66,41 @@ def _clear_mpvpaper_state() -> bool:
     return _clear_mpvpaper()
 
 
+
+def _sync_dragon_backdrop() -> bool:
+    """Keep Noctalia's static wallpaper (the background-layer backdrop) matching Dragon.
+
+    niri's ``place-within-backdrop`` only works for *background* layer surfaces.
+    Dragon stays on the bottom layer so it can receive pointer/keyboard input, so
+    without this sync, pulling workspaces down / opening overview would reveal
+    whatever unrelated static wallpaper Noctalia has underneath.
+    """
+    path = dragon.DRAGON_BACKDROP_IMAGE
+    if not os.path.isfile(path):
+        return True
+    try:
+        cur = subprocess.run(
+            ["noctalia", "msg", "wallpaper-get"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=1, check=False,
+        )
+        if cur.returncode == 0 and cur.stdout.strip() == path:
+            return True
+    except Exception:
+        pass
+    try:
+        res = subprocess.run(
+            ["noctalia", "msg", "wallpaper-set", path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2, check=False,
+        )
+    except Exception as e:
+        print(f"Warning: noctalia backdrop wallpaper-set failed: {e}", file=sys.stderr)
+        return False
+    if res.returncode != 0:
+        print(f"Warning: noctalia backdrop wallpaper-set exited {res.returncode}", file=sys.stderr)
+        return False
+    return True
+
+
 def apply_static_wallpaper(path: str) -> bool:
     """Apply static wallpaper, clear video/Dragon layers, and restore host wallpaper rendering."""
     try:
@@ -145,17 +180,24 @@ def apply_dynamic_wallpaper(video_path: str, thumb_path: str = None) -> bool:
         return False
 
 
-def apply_dragon_wallpaper() -> bool:
-    """Apply the Dragon web wallpaper layer (and clear any mpvpaper video wallpaper)."""
+def apply_dragon_wallpaper(mode: str = dragon.MODE_DRAGON) -> bool:
+    """Apply the Dragon web wallpaper (seamless background layer or interactive bottom layer)."""
     try:
         with dragon.mode_lock():
-            if not dragon.is_running() and not dragon.start():
+            layer = dragon.layer_for_mode(mode)
+            if dragon.is_running() and dragon.running_layer() != layer:
+                if not dragon.stop():
+                    print("Error: failed to stop previous dragon-web-wallpaper layer", file=sys.stderr)
+                    return False
+            if not dragon.is_running() and not dragon.start(layer=layer):
                 print("Error: failed to start dragon-web-wallpaper", file=sys.stderr)
                 return False
-            dragon.write_mode("dragon")
+            dragon.write_mode(mode)
             if not _clear_mpvpaper_state():
                 print("Error: failed to stop mpvpaper", file=sys.stderr)
                 return False
+            if not _sync_dragon_backdrop():
+                print("Warning: Dragon backdrop sync failed; between-workspace backdrop may show the old static wallpaper", file=sys.stderr)
             return True
     except Exception as e:
         print(f"Error applying Dragon wallpaper: {e}", file=sys.stderr)
@@ -200,7 +242,8 @@ def apply_random_wallpaper() -> bool:
 def apply_wallpaper(item) -> bool:
     """Polymorphic wallpaper application dispatcher."""
     if getattr(item, "is_dragon", False):
-        return apply_dragon_wallpaper()
+        mode = getattr(item, "dragon_mode", dragon.MODE_DRAGON)
+        return apply_dragon_wallpaper(mode)
     if item.is_video:
         return apply_dynamic_wallpaper(item.path, item.thumb_path)
     else:

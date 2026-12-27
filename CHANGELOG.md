@@ -14,6 +14,7 @@
 - 顶栏系统监控胶囊新增 GPU 温度（仅温度，保持紧凑）
 
 ### Changed
+- Dragon 网页壁纸默认改为有窗口也继续播放（`--auto-pause` 可恢复旧的暂停行为），无缝版隐藏底部城市/全屏按钮等页面浮层
 - Niri 默认改用 expressive 布局（圆角 16、间距 16），旧的 12px 版本保留为 compact
 - 顶栏胶囊边框与分组底色改用 `outline_variant` / `surface_container` 角色
 

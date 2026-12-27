@@ -57,7 +57,7 @@
 | **`fcitx5`** | 中文与多语言输入法框架 | `spawn-at-startup "fcitx5 -d"` | 守护进程常驻 |
 | **`xdg-desktop-portal`** | 桌面 Portal（文件、截图、色彩外观） | D-Bus 按需激活 / session 激活 | 由 `configs/xdg-desktop-portal/portals.conf` 分流路由 |
 | **`mpvpaper`** | 动态视频壁纸渲染器 | 壁纸选择器按需拉起 | 仅在选中动态壁纸时启动，换静态壁纸时终止 |
-| **`dragon-web-wallpaper`** | 网页版龙娘星空幕（GTK3+WebKitGTK layer-shell）：无缝版 background+backdrop / 交互版 bottom 层 | `wallpaper-start.sh` 或 Mod+W 选择器 | 按 `~/.local/state/nyxuri/wallpaper-mode`（dragon / dragon-interactive / off）持久化并决定 `--layer`；有窗口时自动暂停；交互版会同步 Noctalia 静态底图为 `space.png` 兜底 backdrop |
+| **`dragon-web-wallpaper`** | 网页版龙娘星空幕（GTK3+WebKitGTK layer-shell）：无缝版 background+backdrop（`?nohud=1` 隐藏页面浮层）/ 交互版 bottom 层（保留浮层） | `wallpaper-start.sh` 或 Mod+W 选择器 | 按 `~/.local/state/nyxuri/wallpaper-mode`（dragon / dragon-interactive / off）持久化并决定 `--layer`；默认有窗口也继续播放（`--auto-pause` 可恢复旧的暂停行为）；交互版会同步 Noctalia 静态底图为 `space.png` 兜底 backdrop |
 
 ---
 
